@@ -8,14 +8,24 @@ import rikka.shizuku.Shizuku
 /** [permission]: nazwa brakującego uprawnienia (np. DUMP); komunikat dla użytkownika buduje UI. */
 class PermissionDeniedException(val permission: String) : Exception("Permission denied: $permission")
 
+/**
+ * Usługa niedostępna dla procesu aplikacji. SELinux pozwala zwykłym aplikacjom znaleźć tylko usługi
+ * typu app_api_service (np. batterystats); cpuinfo jest system_api_service, więc DUMP tu nie pomaga.
+ */
+class ServiceUnavailableException(val service: String) : Exception("Service unavailable: $service")
+
 /** Uruchamia polecenia jako proces aplikacji (dumpsys działa dzięki nadanemu przez adb uprawnieniu DUMP). */
 object ShellRunner {
 
     suspend fun dumpsys(vararg args: String): String = withContext(Dispatchers.IO) {
         val out = exec(listOf("dumpsys", *args))
-        if (out.startsWith("Permission Denial")) {
+        // Komunikat odmowy bywa poprzedzony pustą linią lub nagłówkiem dumpsys, więc sprawdzamy kilka pierwszych linii.
+        if (out.lineSequence().take(5).any { it.trimStart().startsWith("Permission Denial") }) {
             val missing = Regex("""android\.permission\.(\w+)""").find(out)?.groupValues?.get(1) ?: "?"
             throw PermissionDeniedException(missing)
+        }
+        if (out.lineSequence().take(5).any { it.trimStart().startsWith("Can't find service") }) {
+            throw ServiceUnavailableException(args.firstOrNull() ?: "?")
         }
         out
     }

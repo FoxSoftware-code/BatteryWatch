@@ -51,6 +51,11 @@
     <string name="uid_network_stack">Stos sieciowy</string>
     <string name="uid_art">ART (optymalizacja aplikacji)</string>
     <string name="uid_shell">Powłoka ADB</string>
+    <string name="uid_keystore">Keystore (klucze)</string>
+    <string name="uid_drm">DRM (chronione multimedia)</string>
+    <string name="uid_mediaex">Ekstraktor multimediów</string>
+    <string name="uid_mediacodec">Kodeki multimediów</string>
+    <string name="uid_system_named">System: %1$s</string>
     <string name="app_clone">%1$s (klon)</string>
     <string name="action_enable_auto_brightness">Włącz auto-jasność</string>
     <string name="action_disable_auto_brightness">Wyłącz auto-jasność</string>
@@ -164,6 +169,12 @@
     <string name="live_top_processes">Najbardziej obciążające procesy</string>
     <string name="live_top_processes_window">Najbardziej obciążające procesy (ostatnie %1$d s)</string>
     <string name="live_no_cpu">Brak danych. Potrzebne uprawnienie DUMP.</string>
+    <string name="live_cpu_unrecognized">System zwrócił wynik dumpsys cpuinfo, którego aplikacja nie rozpoznaje. Zgłaszając to na GitHubie, dołącz poniższe linie:</string>
+    <string name="live_cpu_empty">Brak danych o zużyciu CPU na tym urządzeniu. Jeśli masz Shizuku, uruchom je i nadaj dostęp aplikacji.</string>
+    <string name="live_cpu_unavailable">Android nie pozwala zwykłym aplikacjom odczytać bieżącego zużycia CPU przez procesy (dumpsys cpuinfo). Uruchom Shizuku i nadaj dostęp aplikacji, aby zobaczyć je tutaj. Tymczasem: aplikacje wg zużycia baterii od ostatniego ładowania.</string>
+    <string name="live_battery_since_charge">Zużycie baterii od ostatniego ładowania (%1$s na baterii, szacunek systemu)</string>
+    <string name="live_app_battery_sub">przy zgaszonym ekranie %1$.0f mAh</string>
+    <string name="live_app_cpu">CPU %1$s</string>
     <string name="live_load">Obciążenie (load avg): %1$s</string>
     <string name="hist_3d">3 dni</string>
     <string name="hist_7d">7 dni</string>

@@ -17,8 +17,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontFamily
 import kotlinx.coroutines.delay
 import pl.foxsoftware.batterywatch.R
+import pl.foxsoftware.batterywatch.domain.FindingsEngine
 
 @Composable
 fun LiveScreen(vm: MainViewModel) {
@@ -83,20 +85,82 @@ fun LiveScreen(vm: MainViewModel) {
             modifier = Modifier.padding(top = 4.dp),
         )
 
-        val c = cpu
+        val state = cpu
+        val c = state?.info
         SectionTitle(
             c?.windowSeconds?.let { stringResource(R.string.live_top_processes_window, it) }
                 ?: (stringResource(R.string.live_top_processes) + (c?.windowRaw?.let { " ($it)" } ?: "")),
         )
-        if (c == null) {
-            Text(stringResource(R.string.live_no_cpu), style = MaterialTheme.typography.bodySmall)
-        } else {
-            Card(Modifier.fillMaxWidth()) {
+        when {
+            state == null -> Text(stringResource(R.string.live_reading), style = MaterialTheme.typography.bodySmall)
+            state.unavailable -> CpuSinceChargeCard(vm)
+            state.error != null -> Text(state.error, style = MaterialTheme.typography.bodySmall)
+            c == null -> Text(stringResource(R.string.live_no_cpu), style = MaterialTheme.typography.bodySmall)
+            c.processes.isEmpty() -> Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp)) {
+                    Text(
+                        stringResource(if (c.rawHead.isNullOrBlank()) R.string.live_cpu_empty else R.string.live_cpu_unrecognized),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    c.rawHead?.takeIf { it.isNotBlank() }?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                }
+            }
+            else -> Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     c.load?.let { Text(stringResource(R.string.live_load, it), style = MaterialTheme.typography.bodySmall) }
                     c.processes.take(12).forEach { p ->
                         KeyValueRow(p.name, "%.1f%%".format(p.totalPct), "pid ${p.pid} · user %.1f%% + kernel %.1f%%".format(p.userPct, p.kernelPct))
                     }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Zastępstwo, gdy system nie daje aplikacji cpuinfo: aplikacje wg zużycia baterii od ostatniego ładowania
+ * (szacunek systemu z batterystats, te same dane co w Diagnozie), z czasem CPU jako szczegółem.
+ */
+@Composable
+private fun CpuSinceChargeCard(vm: MainViewModel) {
+    val diagnosis by vm.diagnosis.collectAsState()
+    LaunchedEffect(Unit) { if (diagnosis.report == null && !diagnosis.loading) vm.analyze() }
+    Text(
+        stringResource(R.string.live_cpu_unavailable),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(bottom = 8.dp),
+    )
+    val report = diagnosis.report
+    val apps = report?.apps
+        ?.filter { it.onBatteryMah >= 1 }
+        ?.sortedByDescending { it.onBatteryMah }
+        ?.take(12)
+    when {
+        report == null || apps == null -> Text(stringResource(R.string.live_reading), style = MaterialTheme.typography.bodySmall)
+        apps.isEmpty() -> Text(stringResource(R.string.live_cpu_empty), style = MaterialTheme.typography.bodySmall)
+        else -> Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text(
+                    stringResource(R.string.live_battery_since_charge, FindingsEngine.fmt(report.timeOnBatteryMs)),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                val capacity = report.estimatedCapacityMah.takeIf { it > 0 }
+                apps.forEach { a ->
+                    val value = "%.0f mAh".format(a.onBatteryMah) +
+                        (capacity?.let { " · %.1f%%".format(a.onBatteryMah / it * 100) } ?: "")
+                    val cpuMs = a.cpuUserMs + a.cpuSystemMs
+                    val sub = stringResource(R.string.live_app_battery_sub, a.onBatteryScreenOffMah) +
+                        (if (cpuMs > 0) " · " + stringResource(R.string.live_app_cpu, FindingsEngine.fmt(cpuMs)) else "")
+                    KeyValueRow(vm.names.name(a.uid), value, sub)
                 }
             }
         }

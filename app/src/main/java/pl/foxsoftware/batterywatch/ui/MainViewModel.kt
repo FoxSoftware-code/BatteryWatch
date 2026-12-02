@@ -31,6 +31,7 @@ import pl.foxsoftware.batterywatch.data.PermissionStatus
 import pl.foxsoftware.batterywatch.data.Plug
 import pl.foxsoftware.batterywatch.data.Sample
 import pl.foxsoftware.batterywatch.data.ShellRunner
+import pl.foxsoftware.batterywatch.data.ServiceUnavailableException
 import pl.foxsoftware.batterywatch.data.ShizukuShell
 import pl.foxsoftware.batterywatch.domain.ActionExecutor
 import pl.foxsoftware.batterywatch.domain.AppliedAction
@@ -71,6 +72,12 @@ data class ChargingState(
 
 data class ShizukuState(val running: Boolean, val granted: Boolean)
 
+/**
+ * Stan sekcji "Top procesy": [info] z ostatniego odczytu albo [error] do pokazania zamiast listy.
+ * [unavailable]: system nie udostępnia cpuinfo aplikacji (bez Shizuku), UI pokazuje wtedy dane z batterystats.
+ */
+data class CpuState(val info: CpuInfo? = null, val error: String? = null, val unavailable: Boolean = false)
+
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val reader = DeviceReader(app)
@@ -81,8 +88,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _live = MutableStateFlow<List<LiveBattery>>(emptyList())
     val live: StateFlow<List<LiveBattery>> = _live.asStateFlow()
 
-    private val _cpu = MutableStateFlow<CpuInfo?>(null)
-    val cpu: StateFlow<CpuInfo?> = _cpu.asStateFlow()
+    /** null = jeszcze nie odczytano. */
+    private val _cpu = MutableStateFlow<CpuState?>(null)
+    val cpu: StateFlow<CpuState?> = _cpu.asStateFlow()
 
     private val _diagnosis = MutableStateFlow(DiagnosisState())
     val diagnosis: StateFlow<DiagnosisState> = _diagnosis.asStateFlow()
@@ -139,10 +147,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refreshCpu() = viewModelScope.launch {
-        _cpu.value = try {
-            CpuInfoParser.parse(ShellRunner.dumpsys("cpuinfo"))
-        } catch (_: Exception) {
-            null
+        val direct = try {
+            CpuState(info = CpuInfoParser.parse(ShellRunner.dumpsys("cpuinfo")))
+        } catch (_: ServiceUnavailableException) {
+            CpuState(unavailable = true)
+        } catch (e: PermissionDeniedException) {
+            CpuState(error = str(R.string.err_permission_denied, e.permission))
+        } catch (e: Exception) {
+            CpuState(error = e.message ?: e.javaClass.simpleName)
+        }
+        // Część producentów (np. Samsung) zwraca procesowi aplikacji puste lub obcięte cpuinfo;
+        // przez Shizuku polecenie idzie jako uid shell, który zawsze ma DUMP.
+        _cpu.value = if (direct.info?.processes.isNullOrEmpty() && ShizukuShell.hasPermission()) {
+            try {
+                val r = ShizukuShell.run("dumpsys cpuinfo")
+                val info = CpuInfoParser.parse(r.output)
+                if (info.processes.isNotEmpty()) CpuState(info = info) else direct
+            } catch (_: Exception) {
+                direct
+            }
+        } else {
+            direct
         }
     }
 
