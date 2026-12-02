@@ -25,6 +25,9 @@ import pl.foxsoftware.batterywatch.data.CpuInfoParser
 import pl.foxsoftware.batterywatch.data.DeviceReader
 import pl.foxsoftware.batterywatch.data.HistoryDb
 import pl.foxsoftware.batterywatch.data.HistoryStats
+import pl.foxsoftware.batterywatch.domain.DaySummary
+import pl.foxsoftware.batterywatch.domain.HistoryAnalyzer
+import pl.foxsoftware.batterywatch.domain.TimePoint
 import pl.foxsoftware.batterywatch.data.LiveBattery
 import pl.foxsoftware.batterywatch.data.PermissionDeniedException
 import pl.foxsoftware.batterywatch.data.PermissionStatus
@@ -72,6 +75,17 @@ data class ChargingState(
 
 data class ShizukuState(val running: Boolean, val granted: Boolean)
 
+/** Historia dla wybranego zakresu [from]..[to]: serie do wykresów z osią czasu i podsumowanie dzienne. */
+data class HistoryState(
+    val samples: List<Sample>,
+    val stats: HistoryStats,
+    val levelSeries: List<List<TimePoint>>,
+    val tempSeries: List<List<TimePoint>>,
+    val days: List<DaySummary>,
+    val from: Long,
+    val to: Long,
+)
+
 /**
  * Stan sekcji "Top procesy": [info] z ostatniego odczytu albo [error] do pokazania zamiast listy.
  * [unavailable]: system nie udostępnia cpuinfo aplikacji (bez Shizuku), UI pokazuje wtedy dane z batterystats.
@@ -107,7 +121,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _applied = MutableStateFlow<List<AppliedAction>>(emptyList())
     val applied: StateFlow<List<AppliedAction>> = _applied.asStateFlow()
 
-    private val _history = MutableStateFlow<Pair<List<Sample>, HistoryStats>?>(null)
+    private val _history = MutableStateFlow<HistoryState?>(null)
     val history = _history.asStateFlow()
 
     private val chargingDb = ChargingDb(app)
@@ -189,8 +203,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun loadHistory(hours: Int) = viewModelScope.launch {
-        val samples = withContext(Dispatchers.IO) { historyDb.since(System.currentTimeMillis() - hours * 3_600_000L) }
-        _history.value = samples to HistoryDb.stats(samples)
+        val to = System.currentTimeMillis()
+        val from = to - hours * 3_600_000L
+        val samples = withContext(Dispatchers.IO) { historyDb.since(from) }
+        _history.value = withContext(Dispatchers.Default) {
+            HistoryState(
+                samples = samples,
+                stats = HistoryDb.stats(samples),
+                levelSeries = HistoryAnalyzer.series(samples) { it.levelPct.toFloat() },
+                tempSeries = HistoryAnalyzer.series(samples) { it.temperatureC.toFloat() },
+                days = HistoryAnalyzer.daily(samples),
+                // Oś czasu od pierwszej próbki, gdy danych jest mniej niż wybrany zakres (np. świeża instalacja)
+                from = maxOf(from, samples.firstOrNull()?.timestamp ?: from),
+                to = to,
+            )
+        }
     }
 
     fun run(action: FixAction) = viewModelScope.launch {

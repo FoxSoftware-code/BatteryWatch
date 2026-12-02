@@ -50,8 +50,7 @@ class HistoryDb(context: Context) : SQLiteOpenHelper(context, "history.db", null
             put("charging", if (s.charging) 1 else 0)
             put("screen_on", s.screenOnFraction)
         }, SQLiteDatabase.CONFLICT_REPLACE)
-        // Trzymamy 14 dni
-        writableDatabase.delete("samples", "ts < ?", arrayOf((s.timestamp - 14 * 86_400_000L).toString()))
+        writableDatabase.delete("samples", "ts < ?", arrayOf((s.timestamp - RETENTION_DAYS * 86_400_000L).toString()))
     }
 
     fun since(fromTs: Long): List<Sample> =
@@ -73,6 +72,9 @@ class HistoryDb(context: Context) : SQLiteOpenHelper(context, "history.db", null
     }
 
     companion object {
+        /** Jak długo trzymamy próbki (co ~15 min, ok. 2900 wierszy na 30 dni). */
+        const val RETENTION_DAYS = 30
+
         /** Tempo rozładowania osobno dla przedziałów z ekranem prawie stale zgaszonym / włączonym. */
         fun stats(samples: List<Sample>): HistoryStats {
             var offDrop = 0.0; var offH = 0.0; var onDrop = 0.0; var onH = 0.0

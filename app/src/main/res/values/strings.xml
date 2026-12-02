@@ -178,11 +178,17 @@
     <string name="live_load">Load (load avg): %1$s</string>
     <string name="hist_3d">3 days</string>
     <string name="hist_7d">7 days</string>
+    <string name="hist_30d">30 days</string>
     <string name="hist_samples">Sampled every ~15 min (WorkManager). Saved: %1$d</string>
     <string name="hist_samples_since">Sampled every ~15 min (WorkManager). Saved: %1$d since %2$s</string>
     <string name="hist_from_hours">from %1$.1f h</string>
     <string name="hist_level_chart" formatted="false">Battery level [%] (background: screen on)</string>
-    <string name="hist_empty_note">If the history is empty: the first sample appears within 15 min of installing. Telling screen on from screen off requires usage access.</string>
+    <string name="hist_days">Battery used per day</string>
+    <string name="hist_days_note">Sum of all drops in battery level during the day, so it can go over 100% if you topped up. "Partial" means the phone saved no samples for part of the day.</string>
+    <string name="hist_day_sub">screen off %1$s · screen on %2$s · charges %3$d · max %4$.0f °C</string>
+    <string name="hist_day_partial">partial</string>
+    <string name="hist_day_today">today</string>
+    <string name="hist_empty_note">History covers up to 30 days and fills up gradually. If it\'s empty: the first sample appears within 15 min of installing. Telling screen on from screen off requires usage access. Gaps in the chart mean no samples (phone off or sampling delayed by the system).</string>
     <string name="ch_alerts">Alerts</string>
     <string name="ch_notify_at">Notify when charged to</string>
     <string name="ch_temp_alarm">Temperature alarm</string>
