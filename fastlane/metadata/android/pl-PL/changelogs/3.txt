@@ -1,0 +1,1 @@
+Historia z 30 dni, wykresy z osią czasu i podsumowanie dzienne. Naprawiona pusta sekcja Top procesy: bieżąca lista z Shizuku, bez niego aplikacje wg zużycia baterii od ostatniego ładowania. Czytelniejsze nazwy składników systemu.

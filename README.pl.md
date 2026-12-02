@@ -20,10 +20,10 @@ język można też wybrać osobno dla aplikacji: Ustawienia → Aplikacje → St
 
 | Ekran | Co pokazuje |
 |---|---|
-| **Na żywo** | Poziom naładowania, pobór prądu (mA / W), temperatura, tempo rozładowania w %/h i procesy, które najbardziej obciążają CPU. Dane odświeżają się tylko wtedy, gdy ekran jest otwarty. |
+| **Na żywo** | Poziom naładowania, pobór prądu (mA / W), temperatura, tempo rozładowania w %/h i procesy, które najbardziej obciążają CPU (bieżąca lista wymaga Shizuku; bez niego aplikacje wg zużycia baterii od ostatniego ładowania). Dane odświeżają się tylko wtedy, gdy ekran jest otwarty. |
 | **Ładowanie** | Monitor, który działa wyłącznie przy podłączonym zasilaniu i uruchamia się sam po podłączeniu ładowarki. Co 10 s zapisuje poziom, prąd, napięcie, moc, temperaturę i stan ekranu. Dla każdej sesji liczy tempo w %/h, czas do 80% i 100%, dodane mAh i szacowaną pojemność baterii, moc szczytową i średnią oraz czas powyżej 40 °C. Wykrywa dławienie temperaturowe i przerwy w ładowaniu. Rysuje wykresy, przechowuje historię z 30 dni i wysyła alerty o osiągnięciu progu (80/85/90/100%) oraz o przegrzaniu. |
 | **Diagnoza** | Analiza `batterystats` od ostatniego ładowania: zużycie przy włączonym i zgaszonym ekranie, aplikacje, wakelocki, wybudzenia i sieć. Na końcu lista ustaleń posortowanych według wagi, każde z gotową akcją. |
-| **Historia** | Próbka co 15 minut (WorkManager, bez stałej usługi w tle) i osobne tempo rozładowania dla ekranu zgaszonego i włączonego. |
+| **Historia** | Próbka co 15 minut (WorkManager, bez stałej usługi w tle), przechowywana przez 30 dni. Osobne tempo rozładowania dla ekranu zgaszonego i włączonego, wykresy poziomu i temperatury z osią czasu oraz podsumowanie dzienne: zużycie baterii, czas włączonego ekranu, ładowania i maksymalna temperatura. |
 | **Akcje** | Automatyczna jasność, czas wygaszania ekranu, skanowanie Wi-Fi i Bluetooth w tle, skróty do gestów i AOD oraz ograniczanie aplikacji w tle. Każda zmiana wymaga potwierdzenia i trafia do dziennika, z którego można ją cofnąć. |
 
 ## Wymagania
@@ -71,6 +71,10 @@ Uprawnienia przetrwają restart telefonu. Trzeba je nadać ponownie tylko po odi
 Gdy [Shizuku](https://shizuku.rikka.app/) działa, akcje **„Ogranicz w tle”** i **„Zatrzymaj”** wykonują się od razu
 (`appops RUN_ANY_IN_BACKGROUND`, `standby-bucket restricted`, `am force-stop`). Bez Shizuku aplikacja
 otwiera ekran ustawień danej aplikacji, a zmianę trzeba wprowadzić ręcznie.
+
+Shizuku włącza też bieżącą listę **Top procesy** na ekranie Na żywo. Android nie pozwala zwykłym aplikacjom
+odczytać `dumpsys cpuinfo`, nawet z uprawnieniem `DUMP`, więc bez Shizuku ta sekcja pokazuje aplikacje
+według zużycia baterii od ostatniego ładowania.
 
 ## Struktura projektu
 
