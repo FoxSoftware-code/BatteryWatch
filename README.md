@@ -21,10 +21,10 @@ turns it into a readable diagnosis and suggests concrete fixes. Every fix can be
 
 | Screen | What it shows |
 |---|---|
-| **Live** | Charge level, current draw (mA / W), temperature, drain rate in %/h and the processes using the most CPU. Refreshes only while the screen is open. |
+| **Live** | Charge level, current draw (mA / W), temperature, drain rate in %/h and the processes using the most CPU (live list needs Shizuku; without it, apps by battery use since the last charge). Refreshes only while the screen is open. |
 | **Charging** | A monitor that runs only while plugged in and starts automatically when you connect a charger. Every 10 s it records level, current, voltage, power, temperature and screen state. For each session it computes the rate in %/h, time to 80% and 100%, mAh added and estimated battery capacity, peak and average power, and time above 40 °C. It detects thermal throttling and charging pauses. Includes charts, 30-day history and alerts for charge thresholds (80/85/90/100%) and overheating. |
 | **Diagnosis** | Analysis of `batterystats` since the last full charge: drain with the screen on and off, apps, wakelocks, wakeups and network. It ends with a list of findings sorted by severity, each with a one-tap action. |
-| **History** | A sample every 15 minutes (WorkManager, no permanent background service) and separate drain rates for screen off and screen on. |
+| **History** | A sample every 15 minutes (WorkManager, no permanent background service), kept for 30 days. Separate drain rates for screen off and screen on, time-based charts of level and temperature, and a per-day summary: battery used, screen-on time, charges and max temperature. |
 | **Actions** | Auto-brightness, screen timeout, background Wi-Fi/Bluetooth scanning, shortcuts to gestures and AOD, and restricting apps in the background. Every change asks for confirmation and is logged, so you can undo it. |
 
 ## Requirements
@@ -76,6 +76,10 @@ The permissions survive reboots. You only need to grant them again after uninsta
 When [Shizuku](https://shizuku.rikka.app/) is running, **"Restrict in background"** and **"Force stop"** run directly
 (`appops RUN_ANY_IN_BACKGROUND`, `standby-bucket restricted`, `am force-stop`). Without Shizuku the app
 opens that app's settings page and you make the change yourself.
+
+Shizuku also enables the live **Top processes** list on the Live screen. Android doesn't let regular apps read
+`dumpsys cpuinfo`, even with the `DUMP` permission, so without Shizuku that section shows apps by battery use
+since the last charge instead.
 
 ## Project structure
 

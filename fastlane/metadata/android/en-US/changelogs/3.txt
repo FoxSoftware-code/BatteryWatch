@@ -1,0 +1,1 @@
+History kept for 30 days, with time-based charts and a per-day summary. Fixed the empty Top processes section: live list with Shizuku, otherwise apps by battery use since the last charge. Clearer names for system components.
