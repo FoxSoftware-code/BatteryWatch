@@ -51,6 +51,11 @@
     <string name="uid_network_stack">Network stack</string>
     <string name="uid_art">ART (app optimization)</string>
     <string name="uid_shell">ADB shell</string>
+    <string name="uid_keystore">Keystore (keys)</string>
+    <string name="uid_drm">DRM (protected media)</string>
+    <string name="uid_mediaex">Media extractor</string>
+    <string name="uid_mediacodec">Media codecs</string>
+    <string name="uid_system_named">System: %1$s</string>
     <string name="app_clone">%1$s (clone)</string>
     <string name="action_enable_auto_brightness">Turn on auto-brightness</string>
     <string name="action_disable_auto_brightness">Turn off auto-brightness</string>
@@ -164,6 +169,12 @@
     <string name="live_top_processes">Top processes</string>
     <string name="live_top_processes_window">Top processes (last %1$d s)</string>
     <string name="live_no_cpu">No data. The DUMP permission is required.</string>
+    <string name="live_cpu_unrecognized">The system returned output from dumpsys cpuinfo that the app doesn\'t recognise. If you report this on GitHub, please include the lines below:</string>
+    <string name="live_cpu_empty">No CPU usage data on this device. If you have Shizuku, start it and grant BatteryWatch access.</string>
+    <string name="live_cpu_unavailable">Android doesn\'t let regular apps read live per-process CPU usage (dumpsys cpuinfo). Start Shizuku and grant BatteryWatch access to see it here. Meanwhile: apps by battery use since the last charge.</string>
+    <string name="live_battery_since_charge">Battery use since the last charge (%1$s on battery, system estimate)</string>
+    <string name="live_app_battery_sub">screen off %1$.0f mAh</string>
+    <string name="live_app_cpu">CPU %1$s</string>
     <string name="live_load">Load (load avg): %1$s</string>
     <string name="hist_3d">3 days</string>
     <string name="hist_7d">7 days</string>
