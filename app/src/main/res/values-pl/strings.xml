@@ -257,6 +257,24 @@
     <string name="diag_pct_time">%1$.0f%% czasu</string>
     <string name="diag_multicast">Wakelock Wi-Fi multicast</string>
     <string name="diag_bt_scan">Skanowanie Bluetooth</string>
+    <string name="diag_search_hint">Szukaj aplikacji (nazwa lub pakiet)</string>
+    <string name="diag_search_clear">Wyczyść wyszukiwanie</string>
+    <string name="diag_search_empty">Brak danych o zużyciu tej aplikacji od ostatniego pełnego ładowania</string>
+    <string name="diag_search_results">Wyniki (%1$d)</string>
+    <string name="app_detail_on_battery">Na baterii</string>
+    <string name="app_detail_charging">Podczas ładowania</string>
+    <string name="app_detail_share">%1$.1f%% całego rozładowania</string>
+    <string name="app_detail_components">Ekran zgaszony – co zużywało prąd</string>
+    <string name="app_detail_top">Na pierwszym planie</string>
+    <string name="app_detail_fgs">Usługa pierwszoplanowa</string>
+    <string name="app_detail_bg">W tle</string>
+    <string name="app_detail_cached">W pamięci podręcznej</string>
+    <string name="app_detail_cpu">Czas procesora</string>
+    <string name="app_detail_cpu_sub">użytkownik %1$s · system %2$s</string>
+    <string name="app_detail_alarms">Alarmy wybudzające</string>
+    <string name="app_detail_wifi_rx">Pobrane przez Wi-Fi</string>
+    <string name="app_detail_mobile_rx">Pobrane przez sieć komórkową</string>
+    <string name="app_detail_wakelocks">Wakelocki tej aplikacji</string>
     <string name="act_settings">Ustawienia</string>
     <string name="act_auto_brightness">Automatyczna jasność</string>
     <string name="act_timeout">Wygaszanie ekranu: %1$s</string>
@@ -280,4 +298,17 @@
         <item quantity="many">średnia z %1$d sesji (każda ≥ 15%% doładowania)</item>
         <item quantity="other">średnia z %1$d sesji (każda ≥ 15%% doładowania)</item>
     </plurals>
+    <string name="overlay_title">Pływająca nakładka</string>
+    <string name="overlay_desc">Bieżące wartości nad innymi aplikacjami. Przytrzymaj dymek, by go zamknąć.</string>
+    <string name="overlay_perm_needed">Zezwól Strażnikowi Baterii na wyświetlanie nad innymi aplikacjami i wróć.</string>
+    <string name="overlay_hide">Ukryj</string>
+    <string name="overlay_close_desc">Zamknij nakładkę</string>
+    <string name="channel_overlay">Pływająca nakładka</string>
+    <string name="notif_overlay_title">Pływająca nakładka jest włączona</string>
+    <string name="msg_overlay_blocked">System nie pozwolił pokazać nakładki.</string>
+    <string name="overlay_field_current">Prąd (mA)</string>
+    <string name="overlay_field_power">Moc (W)</string>
+    <string name="overlay_field_temp">Temperatura (°C)</string>
+    <string name="overlay_field_level">Poziom (%)</string>
+    <string name="overlay_field_voltage">Napięcie (V)</string>
 </resources>

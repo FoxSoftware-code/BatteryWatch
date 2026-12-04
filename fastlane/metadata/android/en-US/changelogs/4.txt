@@ -1,0 +1,1 @@
+Floating overlay with live current, power and temperature over other apps (green while charging, orange on battery). Diagnosis: search any app by name or package and tap it for details: screen-on/off use, CPU time, wakeup alarms, data, wakelocks, with Restrict and Stop buttons.

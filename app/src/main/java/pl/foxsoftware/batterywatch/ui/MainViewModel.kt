@@ -46,6 +46,9 @@ import pl.foxsoftware.batterywatch.domain.DeviceSnapshot
 import pl.foxsoftware.batterywatch.domain.Finding
 import pl.foxsoftware.batterywatch.domain.FindingsEngine
 import pl.foxsoftware.batterywatch.domain.FixAction
+import pl.foxsoftware.batterywatch.overlay.OverlayField
+import pl.foxsoftware.batterywatch.overlay.OverlayPrefs
+import pl.foxsoftware.batterywatch.overlay.OverlayService
 
 data class DiagnosisState(
     val loading: Boolean = false,
@@ -149,6 +152,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun str(id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
 
     fun refreshStatus() {
+        OverlayService.sync(getApplication())
         _permissions.value = reader.permissions()
         _snapshot.value = reader.snapshot()
         _shizuku.value = ShizukuState(ShizukuShell.isRunning(), ShizukuShell.hasPermission())
@@ -324,6 +328,35 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setTempAlarm(c: Int) {
         chargingPrefs.tempAlarmC = c
         _chargingSettings.value = readChargingSettings()
+    }
+
+    /** Czy pływająca nakładka jest na ekranie. */
+    val overlayRunning: StateFlow<Boolean> = OverlayService.running
+
+    private val _overlayFields = MutableStateFlow(OverlayPrefs(app).fields)
+    /** Pola wybrane do pokazania w dymku. */
+    val overlayFields: StateFlow<Set<OverlayField>> = _overlayFields.asStateFlow()
+
+    fun setOverlayField(field: OverlayField, on: Boolean) {
+        val next = if (on) _overlayFields.value + field else _overlayFields.value - field
+        if (next.isEmpty()) return
+        OverlayService.setFields(getApplication(), next)
+        _overlayFields.value = next
+    }
+
+    /** Włącza/wyłącza nakładkę. Gdy brak uprawnienia, UI otwiera ustawienia systemowe. */
+    fun setOverlay(on: Boolean) {
+        val app = getApplication<Application>()
+        if (!on) {
+            OverlayService.disable(app)
+        } else if (!OverlayService.enable(app) && android.provider.Settings.canDrawOverlays(app)) {
+            _message.value = str(R.string.msg_overlay_blocked)
+        }
+    }
+
+    /** Użytkownik chce nakładkę, ale najpierw musi nadać uprawnienie; po powrocie [refreshStatus] ją uruchomi. */
+    fun wantOverlayAfterPermission() {
+        OverlayPrefs(getApplication()).enabled = true
     }
 
     fun requestTab(index: Int) {

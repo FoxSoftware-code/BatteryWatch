@@ -20,7 +20,7 @@ język można też wybrać osobno dla aplikacji: Ustawienia → Aplikacje → St
 
 | Ekran | Co pokazuje |
 |---|---|
-| **Na żywo** | Poziom naładowania, pobór prądu (mA / W), temperatura, tempo rozładowania w %/h i procesy, które najbardziej obciążają CPU (bieżąca lista wymaga Shizuku; bez niego aplikacje wg zużycia baterii od ostatniego ładowania). Dane odświeżają się tylko wtedy, gdy ekran jest otwarty. |
+| **Na żywo** | Poziom naładowania, pobór prądu (mA / W), temperatura, tempo rozładowania w %/h i procesy, które najbardziej obciążają CPU (bieżąca lista wymaga Shizuku; bez niego aplikacje wg zużycia baterii od ostatniego ładowania). Dane odświeżają się tylko wtedy, gdy ekran jest otwarty. Opcjonalna **pływająca nakładka** pokazuje bieżące mA, W i °C nad innymi aplikacjami (zielona przy ładowaniu, pomarańczowa na baterii); wyłączysz ją przez ✕ (przytrzymaj dymek), powiadomienie albo przełącznik. |
 | **Ładowanie** | Monitor, który działa wyłącznie przy podłączonym zasilaniu i uruchamia się sam po podłączeniu ładowarki. Co 10 s zapisuje poziom, prąd, napięcie, moc, temperaturę i stan ekranu. Dla każdej sesji liczy tempo w %/h, czas do 80% i 100%, dodane mAh i szacowaną pojemność baterii, moc szczytową i średnią oraz czas powyżej 40 °C. Wykrywa dławienie temperaturowe i przerwy w ładowaniu. Rysuje wykresy, przechowuje historię z 30 dni i wysyła alerty o osiągnięciu progu (80/85/90/100%) oraz o przegrzaniu. |
 | **Diagnoza** | Analiza `batterystats` od ostatniego ładowania: zużycie przy włączonym i zgaszonym ekranie, aplikacje, wakelocki, wybudzenia i sieć. Na końcu lista ustaleń posortowanych według wagi, każde z gotową akcją. |
 | **Historia** | Próbka co 15 minut (WorkManager, bez stałej usługi w tle), przechowywana przez 30 dni. Osobne tempo rozładowania dla ekranu zgaszonego i włączonego, wykresy poziomu i temperatury z osią czasu oraz podsumowanie dzienne: zużycie baterii, czas włączonego ekranu, ładowania i maksymalna temperatura. |
@@ -58,6 +58,7 @@ Skrypt [`setup_permissions.sh`](setup_permissions.sh) nadaje je jednorazowo prze
 | `DUMP`, `BATTERY_STATS`, `PACKAGE_USAGE_STATS` | odczyt `dumpsys batterystats` i `cpuinfo` |
 | `WRITE_SECURE_SETTINGS`, `WRITE_SETTINGS` | akcje: jasność, wygaszanie, skanowanie Wi-Fi/BT |
 | `POST_NOTIFICATIONS` | powiadomienia monitora ładowania |
+| `SYSTEM_ALERT_WINDOW` | pływająca nakładka (opcjonalnie; aplikacja może też o nie poprosić) |
 | wyjątek z optymalizacji baterii | uruchamianie monitora ładowania z tła po podłączeniu ładowarki |
 
 Uprawnienia przetrwają restart telefonu. Trzeba je nadać ponownie tylko po odinstalowaniu aplikacji.

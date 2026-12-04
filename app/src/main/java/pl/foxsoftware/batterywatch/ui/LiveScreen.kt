@@ -1,26 +1,39 @@
 package pl.foxsoftware.batterywatch.ui
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontFamily
 import kotlinx.coroutines.delay
 import pl.foxsoftware.batterywatch.R
 import pl.foxsoftware.batterywatch.domain.FindingsEngine
+import pl.foxsoftware.batterywatch.overlay.OverlayField
 
 @Composable
 fun LiveScreen(vm: MainViewModel) {
@@ -45,6 +58,7 @@ fun LiveScreen(vm: MainViewModel) {
     val s = samples.lastOrNull()
     val capacity = diagnosis.report?.estimatedCapacityMah?.takeIf { it > 0 } ?: 5500
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+        OverlayCard(vm)
         if (s == null) {
             Text(stringResource(R.string.live_reading))
             return@Column
@@ -118,6 +132,62 @@ fun LiveScreen(vm: MainViewModel) {
                     c.load?.let { Text(stringResource(R.string.live_load, it), style = MaterialTheme.typography.bodySmall) }
                     c.processes.take(12).forEach { p ->
                         KeyValueRow(p.name, "%.1f%%".format(p.totalPct), "pid ${p.pid} · user %.1f%% + kernel %.1f%%".format(p.userPct, p.kernelPct))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Przełącznik pływającej nakładki i wybór pokazywanych wartości; bez uprawnienia otwiera ekran „Wyświetlanie nad innymi aplikacjami”. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OverlayCard(vm: MainViewModel) {
+    val ctx = LocalContext.current
+    val running by vm.overlayRunning.collectAsState()
+    val fields by vm.overlayFields.collectAsState()
+    val needPerm = stringResource(R.string.overlay_perm_needed)
+    Card(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.overlay_title), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.overlay_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = running, onCheckedChange = { on ->
+                    if (on && !Settings.canDrawOverlays(ctx)) {
+                        vm.wantOverlayAfterPermission()
+                        Toast.makeText(ctx, needPerm, Toast.LENGTH_LONG).show()
+                        ctx.startActivity(
+                            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")),
+                        )
+                    } else {
+                        vm.setOverlay(on)
+                    }
+                })
+            }
+            // Wybór pól tylko przy włączonej nakładce, żeby karta była zwarta
+            if (running) {
+                // Kompaktowy wybór: chipy z samymi jednostkami, pełna nazwa dla czytnika ekranu
+                FlowRow(
+                    Modifier.padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    OverlayField.entries.forEach { f ->
+                        val checked = f in fields
+                        val name = stringResource(f.label)
+                        FilterChip(
+                            selected = checked,
+                            onClick = { vm.setOverlayField(f, !checked) },
+                            label = { Text(f.unit) },
+                            // Ostatniego zaznaczonego nie da się odznaczyć: pusty dymek nie ma sensu
+                            enabled = !(checked && fields.size == 1),
+                            modifier = Modifier.semantics { contentDescription = name },
+                        )
                     }
                 }
             }
