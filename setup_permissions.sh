@@ -38,6 +38,14 @@ else
   echo "• wyjątek z optymalizacji baterii nie powiódł się – monitor ładowania trzeba będzie włączać z powiadomienia"
 fi
 
+# Pływająca nakładka (opcjonalna): wyświetlanie nad innymi aplikacjami
+"$ADB" shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1
+if "$ADB" shell appops get "$PKG" SYSTEM_ALERT_WINDOW | grep -q "allow"; then
+  echo "✓ SYSTEM_ALERT_WINDOW (pływająca nakładka)"
+else
+  echo "• SYSTEM_ALERT_WINDOW – nadasz je w aplikacji przy włączaniu nakładki"
+fi
+
 if [ "$failed" -ne 0 ]; then
   cat <<'MSG'
 

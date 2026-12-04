@@ -1,0 +1,51 @@
+# Changelog
+
+All notable changes to BatteryWatch (Strażnik Baterii) are listed here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [1.3.0] - 2026-12-04
+
+### Added
+- **Floating overlay** on the Live screen. Shows current (mA), power (W) and temperature (°C) over other apps; level (%) and voltage (V) can be turned on too. Green while charging, orange on battery. Close it with ✕ (long-press the bubble), from its notification or with the switch.
+- **App search in Diagnosis.** Find any app by name or package name, not only the top 25 by battery use.
+- **App details in Diagnosis.** Tap an app to see battery use on battery, screen on, screen off and while charging; what used power with the screen off; time in foreground, foreground service, background and cached; CPU time; wakeup alarms; data downloaded over Wi-Fi and mobile; its wakelocks. With **Restrict background** and **Stop** buttons.
+- `setup_permissions.sh` also grants `SYSTEM_ALERT_WINDOW` for the overlay (optional; the app can ask for it itself).
+
+## [1.2.0] - 2026-12-02
+
+### Added
+- History keeps 30 days of samples (was 14), with a new "30 days" range.
+- Battery level and temperature charts use a real time axis; gaps in the data show as gaps in the line.
+- Per-day summary: battery used, screen-off drain rate, screen-on time, number of charges and max temperature.
+
+### Fixed
+- Empty "Top processes" section on the Live screen ([#4](https://github.com/FoxSoftware-code/BatteryWatch/issues/4)). The live list needs Shizuku; without it the section shows apps by battery use since the last charge.
+
+### Changed
+- Clearer names for system components (e.g. "Media codecs" instead of "UID 1046"); apps that share a name are told apart.
+
+## [1.1.0] - 2026-11-25
+
+### Added
+- English interface. The app follows the system language: English by default, Polish on Polish phones.
+- Per-app language on Android 13+.
+- `TranslationsTest` checks that every language has the same strings and format arguments.
+
+### Changed
+- Dates and times use the locale's format.
+
+## [1.0.0] - 2026-11-25
+
+First public release.
+
+### Added
+- **Live**: current draw (mA/W), temperature, drain rate, top CPU processes.
+- **Charging**: monitoring while plugged in, charge rate, time to 80%/100%, estimated capacity, overheating and throttling detection, 30-day history, alerts.
+- **Diagnosis**: `batterystats` analysis with findings sorted by severity and one-tap fixes.
+- **History**: screen-on vs screen-off drain, sampled every 15 minutes.
+- **Actions**: brightness, timeout, background scanning, restricting apps. Every change can be undone.
+
+[1.3.0]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/FoxSoftware-code/BatteryWatch/releases/tag/v1.0.0

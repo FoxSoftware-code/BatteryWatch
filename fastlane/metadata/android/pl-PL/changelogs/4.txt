@@ -1,0 +1,1 @@
+Pływająca nakładka z bieżącym prądem, mocą i temperaturą nad innymi aplikacjami (zielona przy ładowaniu, pomarańczowa na baterii). Diagnoza: wyszukiwanie aplikacji po nazwie lub pakiecie i szczegóły po dotknięciu: zużycie przy włączonym/zgaszonym ekranie, czas CPU, alarmy, dane, wakelocki oraz przyciski Ogranicz i Zatrzymaj.

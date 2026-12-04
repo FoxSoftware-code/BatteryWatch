@@ -91,6 +91,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_TAB = "tab"
         const val EXTRA_START_CHARGING_MONITOR = "start_charging_monitor"
+        /** Indeks zakładki Na żywo w [Tab]. */
+        const val TAB_LIVE = 0
         /** Indeks zakładki Ładowanie w [Tab]. */
         const val TAB_CHARGING = 1
     }

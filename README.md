@@ -21,7 +21,7 @@ turns it into a readable diagnosis and suggests concrete fixes. Every fix can be
 
 | Screen | What it shows |
 |---|---|
-| **Live** | Charge level, current draw (mA / W), temperature, drain rate in %/h and the processes using the most CPU (live list needs Shizuku; without it, apps by battery use since the last charge). Refreshes only while the screen is open. |
+| **Live** | Charge level, current draw (mA / W), temperature, drain rate in %/h and the processes using the most CPU (live list needs Shizuku; without it, apps by battery use since the last charge). Refreshes only while the screen is open. Optional **floating overlay** shows the current mA, W and °C over other apps (green while charging, orange on battery); turn it off with ✕ (long-press the bubble), the notification or the switch. |
 | **Charging** | A monitor that runs only while plugged in and starts automatically when you connect a charger. Every 10 s it records level, current, voltage, power, temperature and screen state. For each session it computes the rate in %/h, time to 80% and 100%, mAh added and estimated battery capacity, peak and average power, and time above 40 °C. It detects thermal throttling and charging pauses. Includes charts, 30-day history and alerts for charge thresholds (80/85/90/100%) and overheating. |
 | **Diagnosis** | Analysis of `batterystats` since the last full charge: drain with the screen on and off, apps, wakelocks, wakeups and network. It ends with a list of findings sorted by severity, each with a one-tap action. |
 | **History** | A sample every 15 minutes (WorkManager, no permanent background service), kept for 30 days. Separate drain rates for screen off and screen on, time-based charts of level and temperature, and a per-day summary: battery used, screen-on time, charges and max temperature. |
@@ -63,6 +63,7 @@ Battery data on Android is protected by system permissions that a normal app can
 | `DUMP`, `BATTERY_STATS`, `PACKAGE_USAGE_STATS` | read `dumpsys batterystats` and `cpuinfo` |
 | `WRITE_SECURE_SETTINGS`, `WRITE_SETTINGS` | actions: brightness, screen timeout, Wi-Fi/BT scanning |
 | `POST_NOTIFICATIONS` | charging monitor notifications |
+| `SYSTEM_ALERT_WINDOW` | floating overlay (optional; the app can also ask for it) |
 | battery optimization exemption | start the charging monitor from the background when a charger is connected |
 
 The permissions survive reboots. You only need to grant them again after uninstalling the app.
