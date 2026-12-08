@@ -12,6 +12,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
@@ -210,8 +211,41 @@ class OverlayService : Service() {
             y = prefs.y.takeIf { it >= 0 } ?: dp(120f)
         }
         label.setOnTouchListener(DragListener())
-        wm.addView(layout, params)
         root = layout
+        // Zapisana pozycja może leżeć poza ekranem (np. z orientacji poziomej) – sprowadź ją na ekran
+        clampToScreen()
+        // Dymek rośnie po pierwszym odczycie („…” → wartości) i przy zmianie pól: dosuń go wtedy na ekran
+        layout.addOnLayoutChangeListener { v, l, t, r, b, ol, ot, or, ob ->
+            if (r - l == or - ol && b - t == ob - ot) return@addOnLayoutChangeListener
+            val oldX = params.x
+            val oldY = params.y
+            clampToScreen()
+            if (params.x != oldX || params.y != oldY) runCatching { wm.updateViewLayout(v, params) }
+        }
+        wm.addView(layout, params)
+    }
+
+    /**
+     * Pilnuje, żeby dymek był w całości na ekranie. Pozycja z ustawień mogła zostać zapisana w orientacji
+     * poziomej albo po przeciągnięciu za krawędź; z FLAG_LAYOUT_NO_LIMITS okno leżałoby wtedy poza ekranem.
+     */
+    private fun clampToScreen() {
+        val r = root ?: return
+        val bounds = wm.currentWindowMetrics.bounds
+        // Przed pierwszym rozmieszczeniem widok nie ma jeszcze rozmiaru, więc go mierzymy
+        if (r.width == 0) r.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        val w = r.width.takeIf { it > 0 } ?: r.measuredWidth
+        val h = r.height.takeIf { it > 0 } ?: r.measuredHeight
+        params.x = params.x.coerceIn(0, (bounds.width() - w).coerceAtLeast(0))
+        params.y = params.y.coerceIn(0, (bounds.height() - h).coerceAtLeast(0))
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val r = root ?: return
+        // Po obrocie ekranu dymek mógłby wyjechać poza krawędź; przesuwamy go tylko w oknie, bez zapisu
+        clampToScreen()
+        runCatching { wm.updateViewLayout(r, params) }
     }
 
     /** Przeciąganie, dotknięcie (otwiera aplikację) i długie przytrzymanie (pokazuje „✕”). */
@@ -250,8 +284,9 @@ class OverlayService : Service() {
                         handler.removeCallbacks(longPress)
                     }
                     if (moved) {
-                        params.x = (startX + dx).toInt().coerceAtLeast(0)
-                        params.y = (startY + dy).toInt().coerceAtLeast(0)
+                        params.x = (startX + dx).toInt()
+                        params.y = (startY + dy).toInt()
+                        clampToScreen()
                         root?.let { wm.updateViewLayout(it, params) }
                     }
                 }
