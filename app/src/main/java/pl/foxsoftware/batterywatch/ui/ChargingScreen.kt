@@ -33,7 +33,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import pl.foxsoftware.batterywatch.R
 import pl.foxsoftware.batterywatch.data.ChargeSession
 import pl.foxsoftware.batterywatch.data.ChargerInfo
@@ -61,11 +60,9 @@ fun ChargingScreen(vm: MainViewModel) {
     LaunchedEffect(Unit) {
         ensureNotifications()
         vm.refreshCharging(full = true)
-        while (true) {
-            delay(ChargingMonitorInterval)
-            vm.refreshCharging()
-        }
     }
+    // Odświeżanie co 10 s tylko, gdy ekran jest widoczny; po powrocie z tła od razu
+    RepeatWhileVisible(ChargingMonitorInterval) { vm.refreshCharging() }
     // Po starcie/zatrzymaniu usługi przeładuj od razu
     LaunchedEffect(active) { vm.refreshCharging(full = active == null) }
 
