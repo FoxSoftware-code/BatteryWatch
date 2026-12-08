@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontFamily
-import kotlinx.coroutines.delay
 import pl.foxsoftware.batterywatch.R
 import pl.foxsoftware.batterywatch.domain.FindingsEngine
 import pl.foxsoftware.batterywatch.overlay.OverlayField
@@ -41,19 +40,9 @@ fun LiveScreen(vm: MainViewModel) {
     val cpu by vm.cpu.collectAsState()
     val diagnosis by vm.diagnosis.collectAsState()
 
-    // Odświeżanie tylko, gdy ten ekran jest widoczny
-    LaunchedEffect(Unit) {
-        while (true) {
-            vm.sampleLive()
-            delay(2_000)
-        }
-    }
-    LaunchedEffect(Unit) {
-        while (true) {
-            vm.refreshCpu()
-            delay(10_000)
-        }
-    }
+    // Odświeżanie tylko, gdy ten ekran jest widoczny (w tle i przy zgaszonym ekranie pętle stoją)
+    RepeatWhileVisible(2_000) { vm.sampleLive() }
+    RepeatWhileVisible(10_000) { vm.refreshCpu() }
 
     val s = samples.lastOrNull()
     val capacity = diagnosis.report?.estimatedCapacityMah?.takeIf { it > 0 } ?: 5500

@@ -15,7 +15,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -27,16 +30,40 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import pl.foxsoftware.batterywatch.R
 import pl.foxsoftware.batterywatch.data.Plug
 import pl.foxsoftware.batterywatch.domain.FixAction
 import pl.foxsoftware.batterywatch.domain.Severity
 import pl.foxsoftware.batterywatch.domain.TimePoint
 import pl.foxsoftware.batterywatch.domain.Txt
+
 import pl.foxsoftware.batterywatch.domain.resolve
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+/**
+ * Wywołuje [block] co [periodMs], ale tylko gdy aplikacja jest widoczna (cykl życia co najmniej STARTED).
+ * Po wyjściu do ekranu głównego albo zgaszeniu ekranu pętla staje, a po powrocie rusza od razu.
+ * Zwykły LaunchedEffect działałby dalej w tle, dopóki istnieje aktywność.
+ */
+@Composable
+fun RepeatWhileVisible(periodMs: Long, block: suspend () -> Unit) {
+    val owner = LocalLifecycleOwner.current
+    val current by rememberUpdatedState(block)
+    LaunchedEffect(owner, periodMs) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                current()
+                delay(periodMs)
+            }
+        }
+    }
+}
 
 /** Rozwiązuje [Txt] z warstwy domeny w bieżącym języku. */
 @Composable
