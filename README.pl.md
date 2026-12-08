@@ -16,6 +16,13 @@ zamienia je w czytelną diagnozę i proponuje konkretne poprawki. Każdą z nich
 Interfejs jest dostępny po **polsku** i **angielsku** i dopasowuje się do języka systemu. Na Androidzie 13+
 język można też wybrać osobno dla aplikacji: Ustawienia → Aplikacje → Strażnik Baterii → Język.
 
+## Zrzuty ekranu
+
+<table>
+<tr><th align="center">Na żywo</th><th align="center">Ładowanie</th><th align="center">Diagnoza</th><th align="center">Historia</th><th align="center">Akcje</th></tr>
+<tr><td><img src="docs/screenshots/live.png" width="160" alt="Na żywo"></td><td><img src="docs/screenshots/charging.png" width="160" alt="Ładowanie"></td><td><img src="docs/screenshots/diagnosis.png" width="160" alt="Diagnoza"></td><td><img src="docs/screenshots/history.png" width="160" alt="Historia"></td><td><img src="docs/screenshots/actions.png" width="160" alt="Akcje"></td></tr>
+</table>
+
 ## Funkcje
 
 | Ekran | Co pokazuje |

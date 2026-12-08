@@ -17,6 +17,13 @@ turns it into a readable diagnosis and suggests concrete fixes. Every fix can be
 > The interface is available in **English** and **Polish** and follows the system language.
 > On Android 13+ you can also pick it per app: Settings → Apps → BatteryWatch → Language.
 
+## Screenshots
+
+<table>
+<tr><th align="center">Live</th><th align="center">Charging</th><th align="center">Diagnosis</th><th align="center">History</th><th align="center">Actions</th></tr>
+<tr><td><img src="docs/screenshots/live.png" width="160" alt="Live"></td><td><img src="docs/screenshots/charging.png" width="160" alt="Charging"></td><td><img src="docs/screenshots/diagnosis.png" width="160" alt="Diagnosis"></td><td><img src="docs/screenshots/history.png" width="160" alt="History"></td><td><img src="docs/screenshots/actions.png" width="160" alt="Actions"></td></tr>
+</table>
+
 ## Features
 
 | Screen | What it shows |
