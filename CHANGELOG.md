@@ -3,6 +3,15 @@
 All notable changes to BatteryWatch (Strażnik Baterii) are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.1] - 2026-12-08
+
+### Fixed
+- The floating overlay could disappear off screen: a position saved in landscape, or after dragging past the right edge, left the bubble outside the screen in portrait while its notification stayed on. The bubble now always stays fully on screen, also after rotating the phone; an existing wrong position is corrected on the next start.
+
+### Changed
+- The Live and Charging screens refresh only while the app is visible. Before, they kept reading the battery, CPU and charging state every few seconds in the background and with the screen off.
+- The APK is much smaller (about 2.6 MB instead of 21.7 MB): the release build is now minified and unused resources are removed.
+
 ## [1.3.0] - 2026-12-04
 
 ### Added
@@ -45,6 +54,7 @@ First public release.
 - **History**: screen-on vs screen-off drain, sampled every 15 minutes.
 - **Actions**: brightness, timeout, background scanning, restricting apps. Every change can be undone.
 
+[1.3.1]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.0.0...v1.1.0

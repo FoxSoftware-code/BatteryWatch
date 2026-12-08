@@ -1,0 +1,1 @@
+Poprawka: pływająca nakładka mogła trafić poza ekran i być niewidoczna; teraz zawsze zostaje na ekranie, także po obróceniu telefonu. Ekrany Na żywo i Ładowanie odświeżają się tylko, gdy aplikacja jest widoczna, co oszczędza baterię w tle. Mniejszy plik APK (około 2,6 MB).

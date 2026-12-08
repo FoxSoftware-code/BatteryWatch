@@ -1,0 +1,1 @@
+Fix: the floating overlay could end up off screen and stay invisible; it now always stays on screen, also after rotating. The Live and Charging screens refresh only while the app is visible, saving battery in the background. Smaller APK (about 2.6 MB).
