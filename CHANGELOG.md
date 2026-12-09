@@ -3,6 +3,14 @@
 All notable changes to BatteryWatch (Strażnik Baterii) are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Diagnosis failed with "getPackagesForUid … requires INTERACT_ACROSS_USERS" when Private Space (or another profile) was set up, e.g. on Pixel with Android 15+ (#13). Apps from another profile are now marked "(other profile)" instead of "(clone)" and are not offered for background restriction, because the commands act on the main profile.
+
+### Added
+- `setup_permissions.sh` optionally grants `INTERACT_ACROSS_USERS`, so apps in Private Space or a work profile show their names instead of UID numbers.
+
 ## [1.3.1] - 2026-12-08
 
 ### Fixed

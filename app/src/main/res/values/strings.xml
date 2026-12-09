@@ -57,6 +57,7 @@
     <string name="uid_mediacodec">Media codecs</string>
     <string name="uid_system_named">System: %1$s</string>
     <string name="app_clone">%1$s (clone)</string>
+    <string name="app_other_profile">%1$s (other profile)</string>
     <string name="action_enable_auto_brightness">Turn on auto-brightness</string>
     <string name="action_disable_auto_brightness">Turn off auto-brightness</string>
     <string name="action_display_settings">Display settings (120 Hz, AOD)</string>

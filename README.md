@@ -70,6 +70,7 @@ Battery data on Android is protected by system permissions that a normal app can
 | `DUMP`, `BATTERY_STATS`, `PACKAGE_USAGE_STATS` | read `dumpsys batterystats` and `cpuinfo` |
 | `WRITE_SECURE_SETTINGS`, `WRITE_SETTINGS` | actions: brightness, screen timeout, Wi-Fi/BT scanning |
 | `POST_NOTIFICATIONS` | charging monitor notifications |
+| `INTERACT_ACROSS_USERS` | names of apps in Private Space or a work profile (optional; without it they show as UID numbers) |
 | `SYSTEM_ALERT_WINDOW` | floating overlay (optional; the app can also ask for it) |
 | battery optimization exemption | start the charging monitor from the background when a charger is connected |
 

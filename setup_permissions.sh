@@ -38,6 +38,14 @@ else
   echo "• wyjątek z optymalizacji baterii nie powiódł się – monitor ładowania trzeba będzie włączać z powiadomienia"
 fi
 
+# Nazwy aplikacji z Private Space / profilu służbowego (opcjonalne; Android 15+ bez tego pokazuje numery UID)
+"$ADB" shell pm grant "$PKG" android.permission.INTERACT_ACROSS_USERS >/dev/null 2>&1
+if "$ADB" shell dumpsys package "$PKG" | grep -q "android.permission.INTERACT_ACROSS_USERS: granted=true"; then
+  echo "✓ INTERACT_ACROSS_USERS (nazwy aplikacji z innych profili)"
+else
+  echo "• INTERACT_ACROSS_USERS – aplikacje z Private Space będą widoczne jako numery UID"
+fi
+
 # Pływająca nakładka (opcjonalna): wyświetlanie nad innymi aplikacjami
 "$ADB" shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1
 if "$ADB" shell appops get "$PKG" SYSTEM_ALERT_WINDOW | grep -q "allow"; then
