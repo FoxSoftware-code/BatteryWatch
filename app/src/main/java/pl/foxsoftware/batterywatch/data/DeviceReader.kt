@@ -184,6 +184,9 @@ class DeviceReader(private val context: Context) {
 }
 
 /** UID -> czytelna nazwa i pakiet. */
+/** Użytkownik aplikacji-klonów (OnePlus/OPPO/Xiaomi „Dual apps”). */
+private const val CLONE_USER_ID = 999
+
 class AppNames(private val context: Context) {
 
     private val pm = context.packageManager
@@ -214,10 +217,11 @@ class AppNames(private val context: Context) {
     private fun resolve(uid: Int): Pair<String, String?> = cache.getOrPut(uid) {
         systemUidNames[uid]?.let { return@getOrPut context.getString(it) to null }
         systemUidLiterals[uid]?.let { return@getOrPut it to null }
-        val pkg = pm.getPackagesForUid(uid)?.firstOrNull()
+        val pkg = packagesForUid(uid)
             ?: return@getOrPut systemUserName(uid) to null
         val label = try {
-            pm.getApplicationInfo(pkg, 0).loadLabel(pm).toString()
+            // MATCH_UNINSTALLED_PACKAGES: aplikacja może być zainstalowana tylko w innym profilu (np. Private Space).
+            pm.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES).loadLabel(pm).toString()
         } catch (_: PackageManager.NameNotFoundException) {
             pkg
         }
@@ -233,8 +237,33 @@ class AppNames(private val context: Context) {
         withClone(label, uid) to pkg
     }
 
-    private fun withClone(label: String, uid: Int) =
-        if (uid / 100_000 > 0) context.getString(R.string.app_clone, label) else label
+    /**
+     * Pakiet dla UID-u. UID z innego użytkownika (Private Space, profil służbowy, klon) wymaga od Androida 15
+     * INTERACT_ACROSS_USERS – bez niego getPackagesForUid rzuca SecurityException (issue #13). Wtedy szukamy
+     * tej samej aplikacji (appId) u bieżącego użytkownika; jeśli jej tam nie ma, zostaje numer UID.
+     * Uprawnienie nadaje opcjonalnie setup_permissions.sh.
+     */
+    private fun packagesForUid(uid: Int): String? {
+        try {
+            pm.getPackagesForUid(uid)?.firstOrNull()?.let { return it }
+        } catch (_: SecurityException) {
+        }
+        val appId = uid % 100_000
+        if (appId == uid) return null
+        return try {
+            pm.getPackagesForUid(appId)?.firstOrNull()
+        } catch (_: SecurityException) {
+            null
+        }
+    }
+
+    private fun isOtherUser(uid: Int) = uid / 100_000 != Process.myUid() / 100_000
+
+    private fun withClone(label: String, uid: Int) = when (uid / 100_000) {
+        Process.myUid() / 100_000 -> label
+        CLONE_USER_ID -> context.getString(R.string.app_clone, label)
+        else -> context.getString(R.string.app_other_profile, label)
+    }
 
     /** "com.oneplus.gallery" -> "Zdjęcia (oneplus)"; gdy to nie pomaga, pełna nazwa pakietu. */
     private fun disambiguate(label: String, pkg: String, uid: Int): String {
@@ -274,6 +303,8 @@ class AppNames(private val context: Context) {
      * ale nie wszystkie aplikacje z flagą systemową (np. preinstalowany YouTube można ograniczyć).
      */
     fun restrictablePackage(uid: Int): String? {
+        // Polecenia ograniczania działają na bieżącego użytkownika – nie ruszamy aplikacji z innego profilu.
+        if (isOtherUser(uid)) return null
         val pkg = packageOf(uid) ?: return null
         if (pkg == context.packageName || protectedPrefixes.any { pkg == it || pkg.startsWith("$it.") }) return null
         return try {
