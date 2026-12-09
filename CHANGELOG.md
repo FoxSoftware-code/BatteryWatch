@@ -3,7 +3,7 @@
 All notable changes to BatteryWatch (Strażnik Baterii) are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.3.2] - 2026-12-09
 
 ### Fixed
 - Diagnosis failed with "getPackagesForUid … requires INTERACT_ACROSS_USERS" when Private Space (or another profile) was set up, e.g. on Pixel with Android 15+ (#13). Apps from another profile are now marked "(other profile)" instead of "(clone)" and are not offered for background restriction, because the commands act on the main profile.
@@ -62,6 +62,7 @@ First public release.
 - **History**: screen-on vs screen-off drain, sampled every 15 minutes.
 - **Actions**: brightness, timeout, background scanning, restricting apps. Every change can be undone.
 
+[1.3.2]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.1.0...v1.2.0

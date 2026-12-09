@@ -1,0 +1,1 @@
+Fix: Diagnosis failed when Private Space or a work profile was set up (e.g. Pixel, Android 15+). Apps from another profile are marked "(other profile)" and aren't offered for restriction. Optional INTERACT_ACROSS_USERS permission shows their names instead of UID numbers.

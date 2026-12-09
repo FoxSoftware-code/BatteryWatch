@@ -1,0 +1,1 @@
+Poprawka: Diagnoza nie działała, gdy na telefonie była Przestrzeń prywatna lub profil służbowy (np. Pixel, Android 15+). Aplikacje z innego profilu są oznaczone „(inny profil)” i nie można ich ograniczać. Opcjonalne uprawnienie INTERACT_ACROSS_USERS pokazuje ich nazwy zamiast numerów UID.
