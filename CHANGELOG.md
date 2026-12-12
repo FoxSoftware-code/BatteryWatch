@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Fixed
 - On phones that report the battery current in µA, small currents (below 20 mA, e.g. at 100% or in deep sleep) were read as mA, so 8 mA showed as 8000 mA on the Live screen, in the overlay, in History and in the charging monitor. The app now learns the unit from the readings and remembers it.
 - The direction of the current was taken from the battery status, so while plugged in (also at "Full") a phone using more than the charger gives was still shown as charging. The app now learns the sign convention of the phone (on battery, and confirmed once while charging) and shows the real direction; the Live screen labels it "Draw" in that case. Phones that always report a positive value keep the old behaviour.
+- Charging monitor: stopping it ("Stop" or unplugging) while it was taking a sample could still save that sample under no session (it stayed in the database forever) and bring back the removed monitor notification. Saving a sample and ending the session no longer overlap, and the session is ended only once.
 
 ## [1.3.2] - 2026-12-09
 
