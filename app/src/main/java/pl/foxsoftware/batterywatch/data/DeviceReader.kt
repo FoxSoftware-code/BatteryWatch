@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
+import android.view.inputmethod.InputMethodManager
 import androidx.annotation.StringRes
 import pl.foxsoftware.batterywatch.R
 import pl.foxsoftware.batterywatch.domain.DeviceSnapshot
@@ -333,6 +334,8 @@ class AppNames(private val context: Context) {
         if (pkg == context.packageName || protectedPrefixes.any { pkg == it || pkg.startsWith("$it.") }) return null
         // Ekran główny (np. com.motorola.launcher3): ograniczenie albo zatrzymanie psuje pulpit.
         if (pkg == homePackage()) return null
+        // Włączone klawiatury (np. Gboard): po zatrzymaniu nie da się nic wpisać.
+        if (pkg in keyboardPackages()) return null
         return try {
             val info = pm.getApplicationInfo(pkg, 0)
             val persistent = info.flags and ApplicationInfo.FLAG_PERSISTENT != 0
@@ -353,6 +356,10 @@ class AppNames(private val context: Context) {
     private fun homePackage(): String? =
         pm.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
             ?.activityInfo?.packageName
+
+    private fun keyboardPackages(): Set<String> =
+        context.getSystemService(InputMethodManager::class.java)
+            ?.enabledInputMethodList?.mapTo(mutableSetOf()) { it.packageName }.orEmpty()
 
     private val protectedPrefixes = listOf(
         "android", "com.android", "com.google.android.gms", "com.google.android.gsf",
