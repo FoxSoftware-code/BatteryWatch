@@ -37,6 +37,7 @@ fun ActionsScreen(vm: MainViewModel, onAction: (FixAction) -> Unit) {
     val applied by vm.applied.collectAsState()
     val diagnosis by vm.diagnosis.collectAsState()
     val restricted by vm.restricted.collectAsState()
+    val stopped by vm.stopped.collectAsState()
     LaunchedEffect(Unit) { vm.refreshStatus() }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -123,7 +124,7 @@ fun ActionsScreen(vm: MainViewModel, onAction: (FixAction) -> Unit) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     report.apps.mapNotNull { a -> vm.names.restrictablePackage(a.uid)?.let { a to it } }
-                        .filter { it.first.onBatteryMah >= 1 }
+                        .filter { it.first.onBatteryMah >= 1 && it.second !in stopped }
                         .take(15)
                         .forEach { (a, pkg) ->
                             Column(Modifier.padding(vertical = 4.dp)) {

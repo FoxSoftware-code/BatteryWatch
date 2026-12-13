@@ -342,6 +342,13 @@ class AppNames(private val context: Context) {
         }
     }
 
+    /** Aplikacja w stanie „zatrzymana” (po Wymuś zatrzymanie, do następnego uruchomienia). */
+    fun isStopped(pkg: String): Boolean = try {
+        pm.getApplicationInfo(pkg, 0).flags and ApplicationInfo.FLAG_STOPPED != 0
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
+    }
+
     /** Domyślny launcher; czytany za każdym razem, bo użytkownik może go zmienić. */
     private fun homePackage(): String? =
         pm.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
