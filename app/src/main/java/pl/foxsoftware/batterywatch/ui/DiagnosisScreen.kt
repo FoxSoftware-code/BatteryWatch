@@ -229,18 +229,17 @@ private fun AppDetailCard(vm: MainViewModel, r: BatteryStatsReport, a: AppUsage,
                 wakelocks.take(5).forEach { e -> KeyValueRow(e.name, fmt(e.durationMs), "${e.count}×") }
             }
 
-            if (pkg != null) {
+            // Te same wykluczenia co przy ograniczaniu: launchera i rdzenia systemu nie zatrzymujemy.
+            restrictable?.let { p ->
                 FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    restrictable?.let {
-                        if (it in restricted) {
-                            RestrictedLabel(Modifier.align(Alignment.CenterVertically))
-                        } else {
-                            OutlinedButton(onClick = { onAction(FixAction.RestrictApp(it)) }) {
-                                Text(stringResource(R.string.action_restrict_background))
-                            }
+                    if (p in restricted) {
+                        RestrictedLabel(Modifier.align(Alignment.CenterVertically))
+                    } else {
+                        OutlinedButton(onClick = { onAction(FixAction.RestrictApp(p)) }) {
+                            Text(stringResource(R.string.action_restrict_background))
                         }
                     }
-                    OutlinedButton(onClick = { vm.forceStop(pkg) }) { Text(stringResource(R.string.stop)) }
+                    OutlinedButton(onClick = { vm.forceStop(p) }) { Text(stringResource(R.string.stop)) }
                 }
             }
         }

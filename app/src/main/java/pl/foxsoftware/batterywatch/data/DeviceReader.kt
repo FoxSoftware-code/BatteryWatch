@@ -331,6 +331,8 @@ class AppNames(private val context: Context) {
         if (isOtherUser(uid)) return null
         val pkg = packageOf(uid) ?: return null
         if (pkg == context.packageName || protectedPrefixes.any { pkg == it || pkg.startsWith("$it.") }) return null
+        // Ekran główny (np. com.motorola.launcher3): ograniczenie albo zatrzymanie psuje pulpit.
+        if (pkg == homePackage()) return null
         return try {
             val info = pm.getApplicationInfo(pkg, 0)
             val persistent = info.flags and ApplicationInfo.FLAG_PERSISTENT != 0
@@ -339,6 +341,11 @@ class AppNames(private val context: Context) {
             null
         }
     }
+
+    /** Domyślny launcher; czytany za każdym razem, bo użytkownik może go zmienić. */
+    private fun homePackage(): String? =
+        pm.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo?.packageName
 
     private val protectedPrefixes = listOf(
         "android", "com.android", "com.google.android.gms", "com.google.android.gsf",
