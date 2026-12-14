@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- No computer needed for setup: with Shizuku running (it can be started through Wireless debugging), the "Missing permissions" banner has a "Grant via Shizuku" button that runs the same commands as `setup_permissions.sh`. The permissions stay after Shizuku is stopped. If the phone still rejects some of them, the message names which ones and points to "Disable permission monitoring" on OnePlus / OPPO / realme.
+- Without the `DUMP` permission, Diagnosis and the other `dumpsys` reads fall back to Shizuku when it is running with access, so they work on phones where ADB was never used (e.g. Samsung). After Shizuku access is allowed, a diagnosis that failed on missing permissions runs again by itself.
+
 ## [1.4.0] - 2026-12-15
 
 ### Added
