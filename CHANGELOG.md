@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Diagnosis: new "Weak cellular signal" finding when the signal was weak at least 20% of the time on battery (high severity from 40%), or when the phone searched for a network at least 5% of the time (high from 15%). It explains why a weak signal drains the battery. With two active SIM cards it suggests turning off the one you don't need at the moment. It also suggests Wi-Fi calling plus airplane mode with Wi-Fi where the signal is weak but Wi-Fi is good, and has buttons for mobile network and airplane mode settings. The SIM count comes from the SIM state, so no new permission is needed. Phones without the RSRP breakdown (AOSP, Pixel) are read from "Phone signal levels" and "Signal scanning time".
+
 ## [1.4.0] - 2026-12-15
 
 ### Added
