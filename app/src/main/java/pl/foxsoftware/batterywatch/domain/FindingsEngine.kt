@@ -37,6 +37,8 @@ data class DeviceSnapshot(
     val wifiScanAlways: Boolean? = null,
     val bleScanAlways: Boolean? = null,
     val screenOffGestures: Boolean? = null,
+    /** Telefon ma ekran gestów przy zgaszonym ekranie OnePlus/OPPO ([FindingsEngine.ACTION_OPLUS_GESTURES]). */
+    val oplusGesturesAvailable: Boolean = false,
     val levelPct: Int? = null,
     val chargeCounterUah: Long? = null,
 )
@@ -131,7 +133,10 @@ object FindingsEngine {
                             ?: txt(R.string.finding_flashlight_mah, f.mah.roundToInt()),
                         if (gesture || device.screenOffGestures == true) txt(R.string.finding_flashlight_gesture) else null,
                     ),
-                    listOf(FixAction.OpenSettings(ACTION_OPLUS_GESTURES, txt(R.string.action_screen_off_gestures))),
+                    // Na innych telefonach ten ekran nie istnieje i otworzyłyby się ogólne Ustawienia
+                    if (device.oplusGesturesAvailable) {
+                        listOf(FixAction.OpenSettings(ACTION_OPLUS_GESTURES, txt(R.string.action_screen_off_gestures)))
+                    } else emptyList(),
                 )
             }
         }

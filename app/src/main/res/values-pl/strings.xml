@@ -167,6 +167,7 @@
     <string name="live_rate">Tempo (30 s)</string>
     <string name="live_time_to_empty">~%1$.1f h do 0%%</string>
     <string name="live_chart_title">Pobór prądu [mA], ostatnie %1$d min</string>
+    <string name="live_chart_title_charging">Prąd ładowania [mA], ostatnie %1$d min</string>
     <string name="live_every_2s">co 2 s</string>
     <string name="live_note">Uwaga: ten ekran jest włączony, więc pokazuje pobór z ekranem. Zużycie przy zgaszonym ekranie zobaczysz w Diagnozie i Historii.</string>
     <string name="live_top_processes">Najbardziej obciążające procesy</string>

@@ -167,6 +167,7 @@
     <string name="live_rate">Rate (30 s)</string>
     <string name="live_time_to_empty">~%1$.1f h to 0%%</string>
     <string name="live_chart_title">Current draw [mA], last %1$d min</string>
+    <string name="live_chart_title_charging">Charging current [mA], last %1$d min</string>
     <string name="live_every_2s">every 2 s</string>
     <string name="live_note">Note: this screen is on, so it shows the draw with the screen on. You\'ll find screen-off usage in Diagnosis and History.</string>
     <string name="live_top_processes">Top processes</string>

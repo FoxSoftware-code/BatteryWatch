@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Changed
+- Live screen: while plugged in, the current chart is titled "Charging current" instead of "Current draw".
 - Without Shizuku, "Restrict in background" and "Stop" now open the app's own battery screen (Restricted / Don't allow and Force stop in one place) instead of the general App info page. Phones without that screen still get App info.
 - Apps that already have background work restricted show "Restricted in background" instead of the button, on the Actions and Diagnosis screens. The state is read with the existing DUMP permission (`dumpsys appops`), so no new permission or Shizuku is needed, and it refreshes when you come back from Settings.
 - The current home screen app (e.g. Moto App Launcher) no longer gets "Restrict in background" or "Stop", so the launcher cannot be stopped or restricted by accident. The same applies to the enabled keyboards (e.g. Gboard), since a stopped keyboard leaves you unable to type. On the Diagnosis screen "Stop" now follows the same exclusions as "Restrict" (system core, Google services, the launcher).
@@ -15,6 +16,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - The default SMS app and the default phone app no longer get "Restrict in background" or "Stop", so messages and calls keep arriving. The same applies to apps with an enabled accessibility service (e.g. a call recorder) and to companion apps of paired devices (a watch or band app, Android Auto), read from `dumpsys companiondevice` with the existing DUMP permission.
 
 ### Fixed
+- Live screen: while charging, the current chart was a flat line at 0, because charging current is negative and the chart started at 0. The chart now includes negative values.
+- Charging monitor: after pressing "Stop", auto-start came back only with the next history sample (15 minutes or more, much later in Doze), so unplugging and plugging in again soon after did not start the monitor. The same happened after the system blocked a start in the background. Auto-start is now re-armed as soon as the charger is unplugged.
+- The "Wi-Fi scanning" switch on the Actions screen and the scanning finding read a setting that Android 11+ no longer keeps up to date, so the switch could show the wrong state and not move after being changed. The state now comes from the Wi-Fi service.
+- After opening the app from a notification, rotating the phone switched back to the notification's tab.
+- "Undo" for a setting that had no value before wrote 0 instead of restoring the system default.
+- The "Screen-off gestures" button, and the same action on the flashlight finding, opened the main Settings on phones other than OnePlus/OPPO. They are now shown only on phones that have this screen.
 - On phones that report the battery current in µA, small currents (below 20 mA, e.g. at 100% or in deep sleep) were read as mA, so 8 mA showed as 8000 mA on the Live screen, in the overlay, in History and in the charging monitor. The app now learns the unit from the readings and remembers it.
 - The direction of the current was taken from the battery status, so while plugged in (also at "Full") a phone using more than the charger gives was still shown as charging. The app now learns the sign convention of the phone (on battery, and confirmed once while charging) and shows the real direction; the Live screen labels it "Draw" in that case. Phones that always report a positive value keep the old behaviour.
 - Charging monitor: stopping it ("Stop" or unplugging) while it was taking a sample could still save that sample under no session (it stayed in the database forever) and bring back the removed monitor notification. Saving a sample and ending the session no longer overlap, and the session is ended only once.
