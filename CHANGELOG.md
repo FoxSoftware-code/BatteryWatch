@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-15
+
 ### Added
 - Diagnosis is now a "Repair plan". At the top: screen-off drain now and the estimate after the steps, progress ("Done: 2 of 6") and an "Apply settings" button that applies the reversible setting changes from the plan in one go, after confirmation (restricting apps is left to each step). Below it, numbered steps sorted by severity and estimated gain in %/h, each with its buttons. A step is marked done from the phone's real state (setting value, app restricted in background); steps that only open a settings screen can be marked done by hand. Findings without an action are under "Other findings", the tiles and raw data under "Detailed data".
 - Repair plan: after the next full charge, the plan compares screen-off drain with the previous charge cycle ("Previous charge cycle: 4.5%/h → now 2.1%/h"). The cycle is recognized by the stats reset time in batterystats; hand-made marks are cleared when a new cycle starts.
@@ -97,6 +99,7 @@ First public release.
 - **History**: screen-on vs screen-off drain, sampled every 15 minutes.
 - **Actions**: brightness, timeout, background scanning, restricting apps. Every change can be undone.
 
+[1.4.0]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.3.2...v1.4.0
 [1.3.2]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.2.0...v1.3.0
