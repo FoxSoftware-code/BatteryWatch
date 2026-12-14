@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Diagnosis is now a "Repair plan". At the top: screen-off drain now and the estimate after the steps, progress ("Done: 2 of 6") and an "Apply settings" button that applies the reversible setting changes from the plan in one go, after confirmation (restricting apps is left to each step). Below it, numbered steps sorted by severity and estimated gain in %/h, each with its buttons. A step is marked done from the phone's real state (setting value, app restricted in background); steps that only open a settings screen can be marked done by hand. Findings without an action are under "Other findings", the tiles and raw data under "Detailed data".
+- Repair plan: after the next full charge, the plan compares screen-off drain with the previous charge cycle ("Previous charge cycle: 4.5%/h → now 2.1%/h"). The cycle is recognized by the stats reset time in batterystats; hand-made marks are cleared when a new cycle starts.
+- Diagnosis: the "Screen off" finding now names the three biggest causes (apps and the flashlight) with their share in %/h, estimates the drain without them, and has a "Restrict <app>" button for each. When apps explain only part of the drain, it points to the modem, Wi-Fi and wakeup findings.
+- Diagnosis: new per-app findings for GPS used with the screen off (opens the app's permissions to set location to "only while using") and for mobile data with the screen off (opens the app's background data screen, plus "Restrict in background").
+- Diagnosis: kernel wakelocks and wakeup reasons are grouped by hardware source (modem, Wi-Fi, Bluetooth, sensors, app alarms). Each group that wakes the phone often gets a finding with a step-by-step plan and buttons: mobile network settings, Wi-Fi or Bluetooth settings, Bluetooth scanning off, screen-off gestures and display settings, or "Restrict" for the apps with the most alarms.
+
 ### Changed
 - Live screen: while plugged in, the current chart is titled "Charging current" instead of "Current draw".
 - Without Shizuku, "Restrict in background" and "Stop" now open the app's own battery screen (Restricted / Don't allow and Force stop in one place) instead of the general App info page. Phones without that screen still get App info.
