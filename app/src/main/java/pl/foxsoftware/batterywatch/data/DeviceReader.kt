@@ -373,5 +373,7 @@ class AppNames(private val context: Context) {
         "android", "com.android", "com.google.android.gms", "com.google.android.gsf",
         "com.google.android.ext", "com.oplus", "com.oneplus", "com.coloros", "com.heytap",
         "com.qualcomm", "com.qti", "vendor", "org.codeaurora",
+        // Motorola „Konserwacja baterii” (Battery care): ochrona baterii przy ładowaniu, część systemu.
+        "com.motorola.batterycare",
     )
 }
