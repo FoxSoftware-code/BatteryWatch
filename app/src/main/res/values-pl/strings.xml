@@ -27,6 +27,11 @@
     <string name="perm_missing_title">Brakuje uprawnień</string>
     <string name="perm_missing_text">Uruchom setup_permissions.sh na komputerze z podłączonym telefonem. Na OnePlus najpierw włącz w Opcjach programisty „Wyłącz monitorowanie uprawnień”.</string>
     <string name="perm_copy_adb">Kopiuj polecenia adb</string>
+    <string name="perm_grant_shizuku">Nadaj przez Shizuku</string>
+    <string name="perm_allow_shizuku">Udziel zgody Shizuku, żeby nadać bez komputera</string>
+    <string name="perm_no_computer">Bez komputera? Uruchom Shizuku (Google Play) przez Debugowanie bezprzewodowe i udziel zgody Strażnikowi Baterii: aplikacja sama nada te uprawnienia.</string>
+    <string name="perm_shizuku_done">Uprawnienia nadane. Zostają także po wyłączeniu Shizuku.</string>
+    <string name="perm_shizuku_failed">Telefon odrzucił: %1$s. Na OnePlus / OPPO / realme włącz w Opcjach programisty „Wyłącz monitorowanie uprawnień” i spróbuj ponownie. Do tego czasu Diagnoza czyta dane przez Shizuku.</string>
     <string name="plug_ac">ładowarka</string>
     <string name="plug_usb">USB</string>
     <string name="plug_wireless">indukcja</string>
@@ -63,6 +68,8 @@
     <string name="action_display_settings">Ustawienia wyświetlacza (120 Hz, AOD)</string>
     <string name="action_timeout_after">Wygaszanie po %1$s</string>
     <string name="action_screen_off_gestures">Gesty przy zgaszonym ekranie</string>
+    <string name="action_moto_gestures">Gesty Moto</string>
+    <string name="action_gestures">Ustawienia gestów</string>
     <string name="action_wifi_settings">Ustawienia Wi-Fi</string>
     <string name="action_enable_bt_scan">Włącz skan Bluetooth</string>
     <string name="action_disable_bt_scan">Wyłącz skan Bluetooth</string>
@@ -89,6 +96,11 @@
     <string name="finding_flashlight_mah">%1$d mAh.</string>
     <string name="finding_flashlight_by">%1$d mAh, włączona przez: %2$s.</string>
     <string name="finding_flashlight_gesture">Najpewniej gest na zgaszonym ekranie odpala ją w kieszeni.</string>
+    <string name="gestures_hint_samsung">Sprawdź Ustawienia → Zaawansowane funkcje → Ruchy i gesty oraz ustawienia przycisku bocznego.</string>
+    <string name="gestures_hint_motorola">Na Motoroli latarkę włącza ruch „siekania”: aplikacja Moto → Gesty.</string>
+    <string name="gestures_hint_pixel">Sprawdź Ustawienia → System → Gesty, w tym Szybkie dotknięcie.</string>
+    <string name="gestures_hint_xiaomi">Sprawdź Ustawienia → Dodatkowe ustawienia → Skróty gestów.</string>
+    <string name="gestures_hint_generic">Wpisz „gesty” w wyszukiwarce Ustawień: latarkę może włączać gest przy zgaszonym ekranie albo skrót przycisku.</string>
     <string name="finding_connectivity_title">Niestabilna łączność (zmiany sieci: %1$d)</string>
     <string name="finding_connectivity_detail">Wi-Fi rozłączone przez %1$s, słaby sygnał komórkowy przez %2$.0f%% czasu. Każde przełączenie budzi modem i CPU. Pomaga wyłączenie przełączania Wi-Fi/sieć komórkowa (asystent Wi-Fi) i zapomnienie słabych sieci.</string>
     <string name="finding_weak_signal_title">Słaby zasięg sieci komórkowej</string>
@@ -173,7 +185,7 @@
     <string name="msg_plug_in">Podłącz ładowarkę – monitor działa tylko podczas ładowania.</string>
     <string name="msg_monitor_blocked">System nie pozwolił uruchomić monitora.</string>
     <string name="msg_monitor_stopped">Monitor zatrzymany do odłączenia ładowarki.</string>
-    <string name="err_permission_denied">System odmówił dostępu (brak %1$s). Uruchom setup_permissions.sh na komputerze.</string>
+    <string name="err_permission_denied">System odmówił dostępu (brak %1$s). Uruchom setup_permissions.sh na komputerze albo uruchom Shizuku i udziel zgody aplikacji.</string>
     <string name="err_analysis">Analiza nie powiodła się: %1$s</string>
     <string name="channel_monitor">Monitorowanie ładowania</string>
     <string name="channel_alerts">Alerty ładowania</string>
@@ -332,8 +344,8 @@
     <string name="act_timeout">Wygaszanie ekranu: %1$s</string>
     <string name="act_bt_scan">Skanowanie Bluetooth (zawsze)</string>
     <string name="act_wifi_scan">Skanowanie Wi-Fi (zawsze)</string>
-    <string name="act_gestures_btn">Gesty (latarka!)</string>
-    <string name="act_display_btn">Wyświetlacz / AOD</string>
+    <string name="act_gestures_btn">Gesty</string>
+    <string name="act_display_btn">Ekran / AOD</string>
     <string name="act_shizuku_title">Shizuku (ograniczanie aplikacji w tle)</string>
     <string name="shizuku_granted">Działa i ma uprawnienie. Akcje na aplikacjach wykonują się bezpośrednio.</string>
     <string name="shizuku_no_perm">Działa, ale brak zgody dla tej aplikacji.</string>
@@ -341,6 +353,7 @@
     <string name="shizuku_grant">Udziel zgody</string>
     <string name="act_apps">Aplikacje (wg zużycia na baterii)</string>
     <string name="act_app_sub">zgaszony ekran %1$.0f mAh · w tle %2$s · alarmy %3$d</string>
+    <string name="act_app_sub_no_alarms">zgaszony ekran %1$.0f mAh · w tle %2$s</string>
     <string name="act_apps_after_diag">Lista aplikacji pojawi się po analizie w zakładce Diagnoza.</string>
     <string name="act_applied">Wprowadzone zmiany</string>
     <string name="act_none">Brak.</string>

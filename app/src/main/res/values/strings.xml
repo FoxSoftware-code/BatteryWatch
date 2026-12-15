@@ -27,6 +27,11 @@
     <string name="perm_missing_title">Missing permissions</string>
     <string name="perm_missing_text">Run setup_permissions.sh on a computer with the phone connected. On OnePlus, first enable „Disable permission monitoring” in Developer options.</string>
     <string name="perm_copy_adb">Copy adb commands</string>
+    <string name="perm_grant_shizuku">Grant via Shizuku</string>
+    <string name="perm_allow_shizuku">Allow Shizuku access to grant without a computer</string>
+    <string name="perm_no_computer">No computer? Start Shizuku (Google Play) via Wireless debugging and allow BatteryWatch access: the app then grants these permissions itself.</string>
+    <string name="perm_shizuku_done">Permissions granted. They stay after Shizuku is stopped.</string>
+    <string name="perm_shizuku_failed">The phone rejected: %1$s. On OnePlus / OPPO / realme enable „Disable permission monitoring” in Developer options and try again. Until then Diagnosis reads data through Shizuku.</string>
     <string name="plug_ac">charger</string>
     <string name="plug_usb">USB</string>
     <string name="plug_wireless">wireless</string>
@@ -63,6 +68,8 @@
     <string name="action_display_settings">Display settings (120 Hz, AOD)</string>
     <string name="action_timeout_after">Screen timeout %1$s</string>
     <string name="action_screen_off_gestures">Screen-off gestures</string>
+    <string name="action_moto_gestures">Moto gestures</string>
+    <string name="action_gestures">Gesture settings</string>
     <string name="action_wifi_settings">Wi-Fi settings</string>
     <string name="action_enable_bt_scan">Turn on Bluetooth scanning</string>
     <string name="action_disable_bt_scan">Turn off Bluetooth scanning</string>
@@ -89,6 +96,11 @@
     <string name="finding_flashlight_mah">%1$d mAh.</string>
     <string name="finding_flashlight_by">%1$d mAh, turned on by: %2$s.</string>
     <string name="finding_flashlight_gesture">Most likely a screen-off gesture turns it on in your pocket.</string>
+    <string name="gestures_hint_samsung">Check Settings → Advanced features → Motions and gestures, and the side button settings.</string>
+    <string name="gestures_hint_motorola">On Motorola the flashlight can be turned on by a chopping motion: Moto app → Gestures.</string>
+    <string name="gestures_hint_pixel">Check Settings → System → Gestures, including Quick Tap.</string>
+    <string name="gestures_hint_xiaomi">Check Settings → Additional settings → Gesture shortcuts.</string>
+    <string name="gestures_hint_generic">Look for "gestures" in Settings search: a screen-off gesture or a button shortcut may turn it on.</string>
     <string name="finding_connectivity_title">Unstable connection (network changes: %1$d)</string>
     <string name="finding_connectivity_detail">Wi-Fi was disconnected for %1$s and the cellular signal was weak %2$.0f%% of the time. Every switch wakes up the modem and the CPU. Turning off automatic Wi-Fi/mobile data switching (Wi-Fi assistant) and forgetting weak networks helps.</string>
     <string name="finding_weak_signal_title">Weak cellular signal</string>
@@ -173,7 +185,7 @@
     <string name="msg_plug_in">Plug in the charger – the monitor only works while charging.</string>
     <string name="msg_monitor_blocked">The system didn\'t allow starting the monitor.</string>
     <string name="msg_monitor_stopped">Monitor stopped until the charger is unplugged.</string>
-    <string name="err_permission_denied">The system denied access (missing %1$s). Run setup_permissions.sh on your computer.</string>
+    <string name="err_permission_denied">The system denied access (missing %1$s). Run setup_permissions.sh on your computer, or start Shizuku and allow BatteryWatch access.</string>
     <string name="err_analysis">Analysis failed: %1$s</string>
     <string name="channel_monitor">Charging monitor</string>
     <string name="channel_alerts">Charging alerts</string>
@@ -332,7 +344,7 @@
     <string name="act_timeout">Screen timeout: %1$s</string>
     <string name="act_bt_scan">Bluetooth scanning (always)</string>
     <string name="act_wifi_scan">Wi-Fi scanning (always)</string>
-    <string name="act_gestures_btn">Gestures (flashlight!)</string>
+    <string name="act_gestures_btn">Gestures</string>
     <string name="act_display_btn">Display / AOD</string>
     <string name="act_shizuku_title">Shizuku (restricting apps in the background)</string>
     <string name="shizuku_granted">Running with permission. App actions run directly.</string>
@@ -341,6 +353,7 @@
     <string name="shizuku_grant">Grant permission</string>
     <string name="act_apps">Apps (by battery usage)</string>
     <string name="act_app_sub">screen off %1$.0f mAh · background %2$s · alarms %3$d</string>
+    <string name="act_app_sub_no_alarms">screen off %1$.0f mAh · background %2$s</string>
     <string name="act_apps_after_diag">The app list appears after the analysis in the Diagnosis tab.</string>
     <string name="act_applied">Applied changes</string>
     <string name="act_none">None.</string>

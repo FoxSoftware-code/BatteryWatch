@@ -12,6 +12,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -53,12 +54,13 @@ import pl.foxsoftware.batterywatch.ui.DiagnosisScreen
 import pl.foxsoftware.batterywatch.ui.HistoryScreen
 import pl.foxsoftware.batterywatch.ui.LiveScreen
 import pl.foxsoftware.batterywatch.ui.MainViewModel
+import pl.foxsoftware.batterywatch.ui.ShizukuState
 import rikka.shizuku.Shizuku
 
 class MainActivity : ComponentActivity() {
 
     private val vm: MainViewModel by viewModels()
-    private val shizukuListener = Shizuku.OnRequestPermissionResultListener { _, _ -> vm.refreshStatus() }
+    private val shizukuListener = Shizuku.OnRequestPermissionResultListener { _, _ -> vm.onShizukuResult() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -105,12 +107,16 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/**
+ * Własne wektory 24 dp: systemowe android.R.drawable to bitmapy różnej wielkości i z różnym marginesem
+ * (u producentów inne), przez co ikona ładowania była malutka, a jej podpis podjeżdżał wyżej.
+ */
 private enum class Tab(val label: Int, val icon: Int) {
-    LIVE(R.string.tab_live, android.R.drawable.ic_menu_recent_history),
-    CHARGING(R.string.tab_charging, android.R.drawable.ic_lock_idle_charging),
-    DIAGNOSIS(R.string.tab_diagnosis, android.R.drawable.ic_menu_search),
-    HISTORY(R.string.tab_history, android.R.drawable.ic_menu_my_calendar),
-    ACTIONS(R.string.tab_actions, android.R.drawable.ic_menu_manage),
+    LIVE(R.string.tab_live, R.drawable.ic_tab_live),
+    CHARGING(R.string.tab_charging, R.drawable.ic_tab_charging),
+    DIAGNOSIS(R.string.tab_diagnosis, R.drawable.ic_tab_diagnosis),
+    HISTORY(R.string.tab_history, R.drawable.ic_tab_history),
+    ACTIONS(R.string.tab_actions, R.drawable.ic_tab_actions),
 }
 
 @Composable
@@ -118,6 +124,7 @@ private fun App(vm: MainViewModel) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var pending by remember { mutableStateOf<FixAction?>(null) }
     val permissions by vm.permissions.collectAsState()
+    val shizuku by vm.shizuku.collectAsState()
     val message by vm.message.collectAsState()
     val tabRequest by vm.tabRequest.collectAsState()
     val snackbar = remember { SnackbarHostState() }
@@ -152,7 +159,9 @@ private fun App(vm: MainViewModel) {
         },
     ) { padding ->
         Column(Modifier.padding(padding)) {
-            if (!permissions.allAdbGranted) PermissionBanner(permissions)
+            if (!permissions.allAdbGranted) {
+                PermissionBanner(permissions, shizuku, vm::grantPermissionsViaShizuku, vm::requestShizuku)
+            }
             val onAction: (FixAction) -> Unit = { pending = it }
             when (Tab.entries[tab]) {
                 Tab.LIVE -> LiveScreen(vm)
@@ -167,7 +176,12 @@ private fun App(vm: MainViewModel) {
 }
 
 @Composable
-private fun PermissionBanner(p: PermissionStatus) {
+private fun PermissionBanner(
+    p: PermissionStatus,
+    shizuku: ShizukuState,
+    onGrantViaShizuku: () -> Unit,
+    onRequestShizuku: () -> Unit,
+) {
     val ctx = LocalContext.current
     val pkg = ctx.packageName
     val commands = buildList {
@@ -187,6 +201,18 @@ private fun PermissionBanner(p: PermissionStatus) {
         Column(Modifier.padding(12.dp)) {
             Text(stringResource(R.string.perm_missing_title), style = MaterialTheme.typography.titleSmall)
             Text(stringResource(R.string.perm_missing_text), style = MaterialTheme.typography.bodySmall)
+            // Bez komputera: Shizuku (uruchamiane przez Debugowanie bezprzewodowe) nadaje to samo co skrypt
+            when {
+                shizuku.granted -> Button(onClick = onGrantViaShizuku, modifier = Modifier.padding(top = 8.dp)) {
+                    Text(stringResource(R.string.perm_grant_shizuku))
+                }
+                shizuku.running -> TextButton(onClick = onRequestShizuku) { Text(stringResource(R.string.perm_allow_shizuku)) }
+                else -> Text(
+                    stringResource(R.string.perm_no_computer),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
             TextButton(onClick = {
                 ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("adb", commands))
             }) { Text(stringResource(R.string.perm_copy_adb)) }

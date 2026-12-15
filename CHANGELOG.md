@@ -7,6 +7,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - Diagnosis: new "Weak cellular signal" finding when the signal was weak at least 20% of the time on battery (high severity from 40%), or when the phone searched for a network at least 5% of the time (high from 15%). It explains why a weak signal drains the battery. With two active SIM cards it suggests turning off the one you don't need at the moment. It also suggests Wi-Fi calling plus airplane mode with Wi-Fi where the signal is weak but Wi-Fi is good, and has buttons for mobile network and airplane mode settings. The SIM count comes from the SIM state, so no new permission is needed. Phones without the RSRP breakdown (AOSP, Pixel) are read from "Phone signal levels" and "Signal scanning time".
+- The gestures shortcut (flashlight with the screen off, sensor wakeups, Actions screen) is no longer OnePlus/OPPO only. The app checks the phone for a gestures screen it can really open: OnePlus/OPPO/realme screen-off gestures, Moto Actions on Motorola, Settings → Gestures on Pixel and other AOSP-based phones. Where none opens, the flashlight finding names the menu path for that brand instead (Samsung: Advanced features → Motions and gestures; Motorola: Moto app → Gestures; Pixel; Xiaomi; or a hint to search Settings for "gestures").
+- No computer needed for setup: with Shizuku running (it can be started through Wireless debugging), the "Missing permissions" banner has a "Grant via Shizuku" button that runs the same commands as `setup_permissions.sh`. The permissions stay after Shizuku is stopped. If the phone still rejects some of them, the message names which ones and points to "Disable permission monitoring" on OnePlus / OPPO / realme.
+- Without the `DUMP` permission, Diagnosis and the other `dumpsys` reads fall back to Shizuku when it is running with access, so they work on phones where ADB was never used (e.g. Samsung). After Shizuku access is allowed, a diagnosis that failed on missing permissions runs again by itself.
+- Release workflow: APKs in Releases are built by GitHub Actions from a version tag, with a SHA-256 checksum and a build provenance attestation (`gh attestation verify`).
+- README: FAQ (differences from the system screen and other apps, the app's own battery use, safety, capacity estimate, platforms) and install notes (which file to download, "problem parsing the package", Play Protect).
+
+### Changed
+- Bottom bar: own 24 dp vector icons instead of the system bitmaps, which came in different sizes (the Charging icon was tiny and its label sat higher than the others, and the selection indicator on Live went past the screen edge).
+- Actions screen: screen timeout options are one row of equal buttons (30 s to 10 min) with the current value highlighted. The settings shortcuts (Gestures, Display / AOD, Wi-Fi) are one even row. In the app list, name and mAh share a line, the stats fit on one line (alarms only when there are any), the buttons line up with the text, and the entries are separated by dividers.
 
 ## [1.4.0] - 2026-12-15
 
