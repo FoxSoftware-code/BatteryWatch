@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 - The gestures shortcut (flashlight with the screen off, sensor wakeups, Actions screen) is no longer OnePlus/OPPO only. The app checks the phone for a gestures screen it can really open: OnePlus/OPPO/realme screen-off gestures, Moto Actions on Motorola, Settings → Gestures on Pixel and other AOSP-based phones. Where none opens, the flashlight finding names the menu path for that brand instead (Samsung: Advanced features → Motions and gestures; Motorola: Moto app → Gestures; Pixel; Xiaomi; or a hint to search Settings for "gestures").
 
+### Changed
+- Bottom bar: own 24 dp vector icons instead of the system bitmaps, which came in different sizes (the Charging icon was tiny and its label sat higher than the others, and the selection indicator on Live went past the screen edge).
+- Actions screen: screen timeout options are one row of equal buttons (30 s to 10 min) with the current value highlighted. The settings shortcuts (Gestures, Display / AOD, Wi-Fi) are one even row. In the app list, name and mAh share a line, the stats fit on one line (alarms only when there are any), the buttons line up with the text, and the entries are separated by dividers.
+
 ## [1.4.0] - 2026-12-15
 
 ### Added
