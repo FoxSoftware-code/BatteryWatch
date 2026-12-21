@@ -13,6 +13,10 @@ class CurrentNormalizerTest {
     private fun learnAll(vararg readings: Pair<Int, Boolean>): CurrentConvention =
         readings.fold(CurrentConvention()) { c, (raw, onBattery) -> CurrentNormalizer.learn(c, raw, onBattery) }
 
+    /** Odczyty na baterii przy włączonym ekranie. */
+    private fun learnScreenOn(c: CurrentConvention, vararg raws: Int): CurrentConvention =
+        raws.fold(c) { acc, raw -> CurrentNormalizer.learn(acc, raw, onBattery = true, screenOn = true) }
+
     @Test
     fun smallMicroAmpValueAfterLearningIsNotReadAsMilliAmps() {
         // Ekran włączony: 350 mA w µA, potem pełna bateria i 8 mA (8000 µA)
@@ -22,18 +26,37 @@ class CurrentNormalizerTest {
     }
 
     @Test
-    fun milliAmpDeviceStaysInMilliAmps() {
-        val c = learnAll(450 to true, -1200 to false)
+    fun milliAmpDeviceIsLearnedFromScreenOnReadings() {
+        // 4 odczyty z włączonym ekranem to jeszcze za mało
+        var c = learnScreenOn(CurrentConvention(), 450, 380, 520, 410)
         assertNull(c.microAmps)
+        assertNull(CurrentNormalizer.dischargeMa(450, c, onBattery = true, charging = false))
+        c = learnScreenOn(c, 470)
+        assertEquals(false, c.microAmps)
         assertEquals(450, CurrentNormalizer.dischargeMa(450, c, onBattery = true, charging = false))
         assertEquals(8, CurrentNormalizer.dischargeMa(8, c, onBattery = true, charging = false))
     }
 
     @Test
-    fun unknownUnitFallsBackToThreshold() {
+    fun smallReadingsWithScreenOffTeachNoUnit() {
+        // Zgaszony ekran: 8000 może być 8 mA w µA albo 8 A w mA, więc nic z tego nie wynika
+        val c = (1..10).fold(CurrentConvention()) { acc, _ -> CurrentNormalizer.learn(acc, 8_000, onBattery = true, screenOn = false) }
+        assertNull(c.microAmps)
+    }
+
+    @Test
+    fun freshInstallSmallMicroAmpReadingIsUnknownNotThousandTimesTooBig() {
+        // Przykład z audytu: 8000 µA na świeżej instalacji nie może się stać 8000 mA
         val c = CurrentConvention()
+        assertNull(CurrentNormalizer.dischargeMa(8_000, c, onBattery = true, charging = false))
         assertEquals(350, CurrentNormalizer.dischargeMa(-350_000, c, onBattery = true, charging = false))
-        assertEquals(500, CurrentNormalizer.dischargeMa(500, c, onBattery = true, charging = false))
+        assertEquals(0, CurrentNormalizer.dischargeMa(0, c, onBattery = true, charging = false))
+    }
+
+    @Test
+    fun largeReadingOverridesWronglyLearnedMilliAmps() {
+        val c = CurrentNormalizer.learn(CurrentConvention(microAmps = false), -400_000, onBattery = true, screenOn = true)
+        assertEquals(true, c.microAmps)
     }
 
     @Test
@@ -84,6 +107,6 @@ class CurrentNormalizerTest {
     fun noiseAndInvalidReadingsTeachNothing() {
         val c = learnAll(Int.MIN_VALUE to true, 0 to true, 3 to true)
         assertEquals(CurrentConvention(), c)
-        assertEquals(0, CurrentNormalizer.dischargeMa(Int.MIN_VALUE, c, onBattery = true, charging = false))
+        assertNull(CurrentNormalizer.dischargeMa(Int.MIN_VALUE, c, onBattery = true, charging = false))
     }
 }

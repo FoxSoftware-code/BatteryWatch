@@ -1,7 +1,10 @@
 package pl.foxsoftware.batterywatch.ui
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -26,6 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -34,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import pl.foxsoftware.batterywatch.R
+import pl.foxsoftware.batterywatch.charging.ChargingMonitorService
 import pl.foxsoftware.batterywatch.data.ChargeSession
 import pl.foxsoftware.batterywatch.data.ChargerInfo
 import pl.foxsoftware.batterywatch.domain.ChargeNote
@@ -52,7 +59,10 @@ fun ChargingScreen(vm: MainViewModel) {
 
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     fun ensureNotifications() {
-        if (ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+        // POST_NOTIFICATIONS istnieje od Androida 13; na 12 powiadomienia nie wymagają zgody w czasie działania
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
             notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
@@ -61,8 +71,13 @@ fun ChargingScreen(vm: MainViewModel) {
         ensureNotifications()
         vm.refreshCharging(full = true)
     }
+    // Stan powiadomień: wraca się z Ustawień, więc sprawdzamy przy każdym odświeżeniu
+    var canAlert by remember { mutableStateOf(ChargingMonitorService.canAlert(ctx)) }
     // Odświeżanie co 10 s tylko, gdy ekran jest widoczny; po powrocie z tła od razu
-    RepeatWhileVisible(ChargingMonitorInterval) { vm.refreshCharging() }
+    RepeatWhileVisible(ChargingMonitorInterval) {
+        canAlert = ChargingMonitorService.canAlert(ctx)
+        vm.refreshCharging()
+    }
     // Po starcie/zatrzymaniu usługi przeładuj od razu
     LaunchedEffect(active) { vm.refreshCharging(full = active == null) }
 
@@ -84,6 +99,21 @@ fun ChargingScreen(vm: MainViewModel) {
         ChipRow(listOf(0 to off, 80 to "80%", 85 to "85%", 90 to "90%", 100 to "100%"), settings.targetLevel, vm::setTargetLevel)
         Text(stringResource(R.string.ch_temp_alarm), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
         ChipRow(listOf(0 to off, 40 to "40 °C", 42 to "42 °C", 45 to "45 °C"), settings.tempAlarmC, vm::setTempAlarm)
+        if (!canAlert && (settings.targetLevel > 0 || settings.tempAlarmC > 0)) {
+            Text(
+                stringResource(R.string.ch_alerts_blocked),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            TextButton(onClick = {
+                ctx.startActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }) { Text(stringResource(R.string.ch_open_notification_settings)) }
+        }
 
         state.charger?.let { BatteryInfoCard(it, state.avgCapacityMah, state.capacitySessions) }
 
@@ -131,9 +161,9 @@ fun ChargingScreen(vm: MainViewModel) {
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatTile(
                     stringResource(R.string.temperature),
-                    "%.1f °C".format(s.maxTempC),
+                    s.maxTempC?.let { "%.1f °C".format(it) } ?: "–",
                     Modifier.weight(1f),
-                    stringResource(R.string.ch_temp_sub, s.avgTempC) +
+                    (s.avgTempC?.let { stringResource(R.string.ch_temp_sub, it) } ?: "") +
                         if (s.minutesAbove40C >= 1) " · >40 °C: %.0f min".format(s.minutesAbove40C) else "",
                 )
                 StatTile(
@@ -160,7 +190,7 @@ fun ChargingScreen(vm: MainViewModel) {
             SectionTitle(stringResource(R.string.chart_power))
             LineChart(down(d.samples.map { it.powerW.toFloat() }), minY = 0f)
             SectionTitle(stringResource(R.string.chart_temperature))
-            LineChart(down(d.samples.map { it.temperatureC.toFloat() }))
+            LineChart(down(d.samples.mapNotNull { it.temperatureC?.toFloat() }))
             SectionTitle(stringResource(R.string.chart_voltage))
             LineChart(down(d.samples.map { it.voltageMv.toFloat() }))
         }

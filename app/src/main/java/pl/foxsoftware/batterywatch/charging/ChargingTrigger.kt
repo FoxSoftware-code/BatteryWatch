@@ -1,6 +1,5 @@
 package pl.foxsoftware.batterywatch.charging
 
-import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -8,7 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
+import android.os.SystemClock
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -18,6 +17,7 @@ import androidx.work.WorkerParameters
 import pl.foxsoftware.batterywatch.MainActivity
 import pl.foxsoftware.batterywatch.R
 import pl.foxsoftware.batterywatch.data.ChargingPrefs
+import pl.foxsoftware.batterywatch.data.DeviceReader
 
 /**
  * Jednorazowe zadanie z warunkiem „ładuje się”: WorkManager uruchamia je po podłączeniu ładowarki,
@@ -32,6 +32,11 @@ class ChargingTrigger(context: Context, params: WorkerParameters) : CoroutineWor
     override suspend fun doWork(): Result {
         val ctx = applicationContext
         val prefs = ChargingPrefs(ctx)
+        // Blokada po „Stop” mogła przeżyć odłączenie, gdy system zabił proces z odbiornikiem: sprawdzamy, czy minęła
+        prefs.suppression?.let { s ->
+            val level = DeviceReader(ctx).live().levelPct
+            if (s.expired(System.currentTimeMillis(), SystemClock.elapsedRealtime(), level)) prefs.suppressedUntilUnplug = false
+        }
         if (!prefs.autoMonitor || prefs.suppressedUntilUnplug || ChargingMonitorService.activeSession.value != null) {
             return Result.success()
         }
@@ -45,8 +50,8 @@ class ChargingTrigger(context: Context, params: WorkerParameters) : CoroutineWor
     }
 
     private fun notifyTapToStart(ctx: Context) {
-        if (ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         ChargingMonitorService.createChannels(ctx)
+        if (!ChargingMonitorService.canAlert(ctx)) return
         val intent = Intent(ctx, MainActivity::class.java)
             .putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_CHARGING)
             .putExtra(MainActivity.EXTRA_START_CHARGING_MONITOR, true)

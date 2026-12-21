@@ -39,13 +39,15 @@ fun LiveScreen(vm: MainViewModel) {
     val samples by vm.live.collectAsState()
     val cpu by vm.cpu.collectAsState()
     val diagnosis by vm.diagnosis.collectAsState()
+    val chargingState by vm.charging.collectAsState()
 
     // Odświeżanie tylko, gdy ten ekran jest widoczny (w tle i przy zgaszonym ekranie pętle stoją)
     RepeatWhileVisible(2_000) { vm.sampleLive() }
     RepeatWhileVisible(10_000) { vm.refreshCpu() }
 
     val s = samples.lastOrNull()
-    val capacity = diagnosis.report?.estimatedCapacityMah?.takeIf { it > 0 } ?: 5500
+    // Pojemność z systemu (Diagnoza) albo zmierzona w sesjach ładowania; bez niej nie zgadujemy tempa w %/h
+    val capacity = diagnosis.report?.estimatedCapacityMah?.takeIf { it > 0 } ?: chargingState.avgCapacityMah
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
         OverlayCard(vm)
         if (s == null) {
@@ -54,8 +56,9 @@ fun LiveScreen(vm: MainViewModel) {
         }
         // Średnia z ostatnich 30 s wygładza skoki prądu
         val recent = samples.takeLast(15)
-        val avgMa = recent.map { it.dischargeMa }.average()
-        val pctPerHour = avgMa / capacity * 100
+        val recentMa = recent.mapNotNull { it.dischargeMa }
+        val pctPerHour = if (capacity != null && recentMa.isNotEmpty()) recentMa.average() / capacity * 100 else null
+        val ma = s.dischargeMa
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatTile(
@@ -64,19 +67,22 @@ fun LiveScreen(vm: MainViewModel) {
             )
             StatTile(
                 // Według kierunku prądu: na ładowarce telefon może brać więcej, niż ona daje
-                stringResource(if (s.dischargeMa < 0) R.string.live_charge_current else R.string.live_draw),
-                "${kotlin.math.abs(s.dischargeMa)} mA",
+                stringResource(if (ma != null && ma < 0) R.string.live_charge_current else R.string.live_draw),
+                // null: jednostka prądu jeszcze nieustalona (pierwsze odczyty po instalacji), nie 0 mA
+                ma?.let { "${kotlin.math.abs(it)} mA" } ?: "–",
                 Modifier.weight(1f),
-                "%.2f W".format(kotlin.math.abs(s.powerMw) / 1000),
+                s.powerMw?.let { "%.2f W".format(kotlin.math.abs(it) / 1000) } ?: stringResource(R.string.live_current_learning),
             )
         }
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile(stringResource(R.string.temperature), "%.1f °C".format(s.temperatureC), Modifier.weight(1f), "${s.voltageMv} mV")
+            StatTile(stringResource(R.string.temperature), s.temperatureC?.let { "%.1f °C".format(it) } ?: "–", Modifier.weight(1f), "${s.voltageMv} mV")
             StatTile(
                 stringResource(R.string.live_rate),
-                if (s.charging) "–" else "%.1f %%/h".format(pctPerHour),
+                if (s.charging || pctPerHour == null) "–" else "%.1f %%/h".format(pctPerHour),
                 Modifier.weight(1f),
-                if (!s.charging && pctPerHour > 0.1) stringResource(R.string.live_time_to_empty, s.levelPct / pctPerHour) else null,
+                if (!s.charging && pctPerHour != null && pctPerHour > 0.1) {
+                    stringResource(R.string.live_time_to_empty, s.levelPct / pctPerHour)
+                } else null,
             )
         }
 
@@ -88,7 +94,7 @@ fun LiveScreen(vm: MainViewModel) {
             ),
         )
         // Przy ładowaniu prąd jest ujemny: z minY = 0 wykres byłby płaską linią na zerze
-        val currents = samples.map { it.dischargeMa.toFloat() }
+        val currents = samples.mapNotNull { it.dischargeMa?.toFloat() }
         LineChart(
             currents,
             minY = if (currents.any { it < 0f }) null else 0f,

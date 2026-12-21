@@ -123,7 +123,7 @@ private fun DayRow(d: DaySummary) {
             offRate,
             FindingsEngine.fmt((d.screenOnHours * 3_600_000).toLong()),
             d.charges,
-            d.maxTempC,
+            d.maxTempC?.let { "%.0f °C".format(it) } ?: "–",
         ),
     )
 }

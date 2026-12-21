@@ -17,8 +17,10 @@ import java.util.concurrent.TimeUnit
 data class Sample(
     val timestamp: Long,
     val levelPct: Int,
-    val dischargeMa: Int,
-    val temperatureC: Double,
+    /** null = brak odczytu prądu. */
+    val dischargeMa: Int?,
+    /** null = brak odczytu temperatury. */
+    val temperatureC: Double?,
     val charging: Boolean,
     /** Udział czasu z włączonym ekranem od poprzedniej próbki (0..1). */
     val screenOnFraction: Double,
@@ -60,7 +62,7 @@ class HistoryDb(context: Context) : SQLiteOpenHelper(context, "history.db", null
         ).use { c ->
             buildList {
                 while (c.moveToNext()) add(
-                    Sample(c.getLong(0), c.getInt(1), c.getInt(2), c.getDouble(3), c.getInt(4) == 1, c.getDouble(5)),
+                    sampleAt(c),
                 )
             }
         }
@@ -68,8 +70,17 @@ class HistoryDb(context: Context) : SQLiteOpenHelper(context, "history.db", null
     fun last(): Sample? = readableDatabase.rawQuery(
         "SELECT ts, level, ma, temp, charging, screen_on FROM samples ORDER BY ts DESC LIMIT 1", null,
     ).use { c ->
-        if (c.moveToFirst()) Sample(c.getLong(0), c.getInt(1), c.getInt(2), c.getDouble(3), c.getInt(4) == 1, c.getDouble(5)) else null
+        if (c.moveToFirst()) sampleAt(c) else null
     }
+
+    private fun sampleAt(c: android.database.Cursor) = Sample(
+        timestamp = c.getLong(0),
+        levelPct = c.getInt(1),
+        dischargeMa = if (c.isNull(2)) null else c.getInt(2),
+        temperatureC = if (c.isNull(3)) null else c.getDouble(3),
+        charging = c.getInt(4) == 1,
+        screenOnFraction = c.getDouble(5),
+    )
 
     companion object {
         /** Jak długo trzymamy próbki (co ~15 min, ok. 2900 wierszy na 30 dni). */

@@ -28,17 +28,18 @@ import pl.foxsoftware.batterywatch.domain.txt
 data class LiveBattery(
     val timestamp: Long,
     val levelPct: Int,
-    /** Dodatni = pobór z baterii, ujemny = ładowanie. */
-    val dischargeMa: Int,
+    /** Dodatni = pobór z baterii, ujemny = ładowanie; null = brak danych (nieobsługiwany albo jednostka jeszcze nieznana). */
+    val dischargeMa: Int?,
     val voltageMv: Int,
-    val temperatureC: Double,
+    /** null = system nie podał temperatury. */
+    val temperatureC: Double?,
     val charging: Boolean,
     /** Kod z [Plug] albo null, gdy na baterii. */
     val plugged: String?,
     val chargeCounterUah: Long?,
     val screenOn: Boolean,
 ) {
-    val powerMw: Double get() = dischargeMa * voltageMv / 1000.0
+    val powerMw: Double? get() = dischargeMa?.let { it * voltageMv / 1000.0 }
 }
 
 data class PermissionStatus(
@@ -97,18 +98,23 @@ class DeviceReader(private val context: Context) {
         val status = sticky?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
         val plugged = sticky?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
         val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
-        val level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        // getIntProperty zwraca Int.MIN_VALUE (albo 0), gdy właściwość jest nieobsługiwana: wtedy poziom z EXTRA_LEVEL/EXTRA_SCALE
+        val level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).takeIf { it in 0..100 }
+            ?: sticky?.let { extraLevelPct(it) }
+            ?: 0
         val counter = bm.getLongProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER).takeIf { it > 0 }
+        val screenOn = pm.isInteractive
         return LiveBattery(
             timestamp = System.currentTimeMillis(),
             levelPct = level,
-            dischargeMa = normalizeCurrent(bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW), plugged == 0, charging),
+            dischargeMa = normalizeCurrent(bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW), plugged == 0, charging, screenOn),
             voltageMv = sticky?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) ?: 0,
-            temperatureC = (sticky?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / 10.0,
+            temperatureC = sticky?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
+                ?.takeIf { it != Int.MIN_VALUE }?.let { it / 10.0 },
             charging = charging,
             plugged = pluggedLabel(plugged),
             chargeCounterUah = counter,
-            screenOn = pm.isInteractive,
+            screenOn = screenOn,
         )
     }
 
@@ -161,8 +167,8 @@ class DeviceReader(private val context: Context) {
      * poznajemy z kolejnych odczytów ([CurrentNormalizer]) i zapamiętujemy między uruchomieniami.
      * Wynik: mA, dodatni przy rozładowaniu.
      */
-    private fun normalizeCurrent(raw: Int, onBattery: Boolean, charging: Boolean): Int {
-        val convention = learnCurrentConvention(context, raw, onBattery)
+    private fun normalizeCurrent(raw: Int, onBattery: Boolean, charging: Boolean, screenOn: Boolean): Int? {
+        val convention = learnCurrentConvention(context, raw, onBattery, screenOn)
         return CurrentNormalizer.dischargeMa(raw, convention, onBattery, charging)
     }
 
@@ -256,23 +262,32 @@ class DeviceReader(private val context: Context) {
     }
 }
 
+/** Poziom w % z EXTRA_LEVEL/EXTRA_SCALE; null, gdy brak któregoś z nich. */
+internal fun extraLevelPct(sticky: Intent): Int? {
+    val level = sticky.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+    val scale = sticky.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+    return if (level >= 0 && scale > 0) (level * 100 / scale).coerceIn(0, 100) else null
+}
+
 /** Konwencja prądu wspólna dla wszystkich [DeviceReader] w procesie; zapisywana tylko przy zmianie. */
 private object CurrentConventionStore {
     @Volatile var cached: CurrentConvention? = null
 }
 
 @Synchronized
-private fun learnCurrentConvention(context: Context, raw: Int, onBattery: Boolean): CurrentConvention {
+private fun learnCurrentConvention(context: Context, raw: Int, onBattery: Boolean, screenOn: Boolean): CurrentConvention {
     val sp = context.getSharedPreferences("current_convention", Context.MODE_PRIVATE)
     val current = CurrentConventionStore.cached ?: CurrentConvention(
         microAmps = if (sp.contains("micro_amps")) sp.getBoolean("micro_amps", false) else null,
+        milliAmpReads = sp.getInt("milli_amp_reads", 0),
         dischargeSign = sp.getInt("discharge_sign", 0).takeIf { it != 0 },
         signed = sp.getBoolean("signed", false),
     )
-    val next = CurrentNormalizer.learn(current, raw, onBattery)
+    val next = CurrentNormalizer.learn(current, raw, onBattery, screenOn)
     if (next != current) {
         sp.edit().apply {
             next.microAmps?.let { putBoolean("micro_amps", it) } ?: remove("micro_amps")
+            putInt("milli_amp_reads", next.milliAmpReads)
             putInt("discharge_sign", next.dischargeSign ?: 0)
             putBoolean("signed", next.signed)
         }.apply()

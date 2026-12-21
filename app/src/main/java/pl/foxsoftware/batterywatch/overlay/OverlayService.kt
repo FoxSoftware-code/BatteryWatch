@@ -333,7 +333,8 @@ class OverlayService : Service() {
     private fun render(b: LiveBattery) {
         if (root == null) return
         last = b
-        val charging = b.dischargeMa < 0
+        val ma = b.dischargeMa
+        val charging = ma != null && ma < 0
         val sign = if (charging) "+" else "−"
         val fields = prefs.fields
         // Znak kierunku przy pierwszej wartości prądu/mocy
@@ -341,9 +342,10 @@ class OverlayService : Service() {
         label.text = OverlayField.entries.filter { it in fields }.joinToString(" · ") { f ->
             val s = if (f == signOn) sign else ""
             when (f) {
-                OverlayField.CURRENT -> "$s${abs(b.dischargeMa)} mA"
-                OverlayField.POWER -> s + "%.1f W".format(abs(b.powerMw) / 1000)
-                OverlayField.TEMPERATURE -> "%.1f °C".format(b.temperatureC)
+                // Brak odczytu (jednostka prądu jeszcze nieznana) pokazujemy jako „–”, a nie jako 0
+                OverlayField.CURRENT -> ma?.let { "$s${abs(it)} mA" } ?: "– mA"
+                OverlayField.POWER -> b.powerMw?.let { s + "%.1f W".format(abs(it) / 1000) } ?: "– W"
+                OverlayField.TEMPERATURE -> b.temperatureC?.let { "%.1f °C".format(it) } ?: "– °C"
                 OverlayField.LEVEL -> "${b.levelPct}%"
                 OverlayField.VOLTAGE -> "%.2f V".format(b.voltageMv / 1000.0)
             }

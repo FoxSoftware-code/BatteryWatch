@@ -90,7 +90,7 @@ class HistoryAnalyzerTest {
         // Ostatni przedział kończy się o 00:00 następnego dnia, więc należy już do niego
         assertEquals(23.75, day.coverageHours, 0.01)
         assertEquals(5.75, day.screenOnHours, 0.01) // co 4. przedział 15 min z ekranem
-        assertEquals(39.0, day.maxTempC, 0.01)
+        assertEquals(39.0, day.maxTempC!!, 0.01)
         assertNotNull(day.screenOffPctPerHour)
     }
 

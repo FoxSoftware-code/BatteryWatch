@@ -35,9 +35,13 @@ class ActionExecutor(private val context: Context) {
             val cr = context.contentResolver
             val old = Settings.Global.getString(cr, action.key) ?: UNSET
             try {
-                Settings.Global.putInt(cr, action.key, action.value)
-                log(label, "global", action.key, old)
-                str(R.string.msg_done, label)
+                // putInt zwraca false, gdy system nie zapisał wartości: wtedy nie ma czego cofać
+                if (Settings.Global.putInt(cr, action.key, action.value)) {
+                    log(label, "global", action.key, old)
+                    str(R.string.msg_done, label)
+                } else {
+                    str(R.string.msg_write_failed, label)
+                }
             } catch (_: SecurityException) {
                 str(R.string.msg_no_write_secure)
             }
@@ -50,9 +54,12 @@ class ActionExecutor(private val context: Context) {
             } else {
                 val cr = context.contentResolver
                 val old = Settings.System.getString(cr, action.key) ?: UNSET
-                Settings.System.putInt(cr, action.key, action.value)
-                log(label, "system", action.key, old)
-                str(R.string.msg_done, label)
+                if (Settings.System.putInt(cr, action.key, action.value)) {
+                    log(label, "system", action.key, old)
+                    str(R.string.msg_done, label)
+                } else {
+                    str(R.string.msg_write_failed, label)
+                }
             }
         }
 
@@ -89,10 +96,18 @@ class ActionExecutor(private val context: Context) {
         val oldBucket = ShizukuShell.run("am get-standby-bucket $pkg").output.trim().toIntOrNull() ?: 10
         val oldOp = Regex("""RUN_ANY_IN_BACKGROUND: (\w+)""")
             .find(ShizukuShell.run("cmd appops get $pkg RUN_ANY_IN_BACKGROUND").output)?.groupValues?.get(1) ?: "allow"
-        val r = ShizukuShell.run(
-            "cmd appops set $pkg RUN_ANY_IN_BACKGROUND ignore && am set-standby-bucket $pkg restricted",
-        )
-        if (!r.ok) return error(r.output)
+        // Dwa kroki osobno: gdy drugi się nie uda, pierwszy cofamy, żeby nie została niezapisana w dzienniku zmiana
+        val op = ShizukuShell.run("cmd appops set $pkg RUN_ANY_IN_BACKGROUND ignore")
+        if (!op.ok) return error(op.output)
+        val bucket = ShizukuShell.run("am set-standby-bucket $pkg restricted")
+        if (!bucket.ok) {
+            val revert = ShizukuShell.run("cmd appops set $pkg RUN_ANY_IN_BACKGROUND $oldOp")
+            if (!revert.ok) {
+                // Nie udało się cofnąć: zapisujemy częściową zmianę, żeby dało się ją cofnąć później z dziennika
+                log(str(R.string.log_restricted, pkg), "shell", pkg, "cmd appops set $pkg RUN_ANY_IN_BACKGROUND $oldOp")
+            }
+            return error(bucket.output)
+        }
         log(
             str(R.string.log_restricted, pkg), "shell", pkg,
             "cmd appops set $pkg RUN_ANY_IN_BACKGROUND $oldOp && am set-standby-bucket $pkg $oldBucket",
@@ -113,10 +128,19 @@ class ActionExecutor(private val context: Context) {
         val cr = context.contentResolver
         val msg = try {
             when (a.kind) {
-                "global" -> { Settings.Global.putString(cr, a.key, a.undoValue.takeIf { it != UNSET }); str(R.string.msg_undone, a.description) }
+                // Wpis znika z dziennika dopiero po potwierdzonym przywróceniu
+                "global" -> {
+                    if (!Settings.Global.putString(cr, a.key, a.undoValue.takeIf { it != UNSET })) {
+                        return str(R.string.msg_write_failed, a.description)
+                    }
+                    str(R.string.msg_undone, a.description)
+                }
                 "system" -> {
                     if (!Settings.System.canWrite(context)) return str(R.string.msg_no_system_settings_perm)
-                    Settings.System.putString(cr, a.key, a.undoValue.takeIf { it != UNSET }); str(R.string.msg_undone, a.description)
+                    if (!Settings.System.putString(cr, a.key, a.undoValue.takeIf { it != UNSET })) {
+                        return str(R.string.msg_write_failed, a.description)
+                    }
+                    str(R.string.msg_undone, a.description)
                 }
                 "shell" -> {
                     if (!ShizukuShell.hasPermission()) return str(R.string.msg_undo_needs_shizuku)

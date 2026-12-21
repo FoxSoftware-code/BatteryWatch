@@ -278,7 +278,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 samples = samples,
                 stats = HistoryDb.stats(samples),
                 levelSeries = HistoryAnalyzer.series(samples) { it.levelPct.toFloat() },
-                tempSeries = HistoryAnalyzer.series(samples) { it.temperatureC.toFloat() },
+                tempSeries = HistoryAnalyzer.series(samples) { it.temperatureC?.toFloat() },
                 days = HistoryAnalyzer.daily(samples),
                 // Oś czasu od pierwszej próbki, gdy danych jest mniej niż wybrany zakres (np. świeża instalacja)
                 from = maxOf(from, samples.firstOrNull()?.timestamp ?: from),
@@ -373,7 +373,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (missing.isEmpty()) analyze()
     }
 
-    private fun designCapacityMah(): Int = _diagnosis.value.report?.estimatedCapacityMah?.takeIf { it > 0 } ?: 5500
+    /**
+     * Pojemność podana przez system w batterystats (po Diagnozie); null przed Diagnozą. Bez niej nie pokazujemy
+     * procentu pojemności: wartość zgadnięta dla wszystkich telefonów (dawniej 5500 mAh) dawała fałszywe zużycie.
+     */
+    private fun designCapacityMah(): Int? = _diagnosis.value.report?.estimatedCapacityMah?.takeIf { it > 0 }
 
     private fun readChargingSettings() = ChargingSettings(
         chargingPrefs.autoMonitor, chargingPrefs.targetLevel, chargingPrefs.tempAlarmC, chargingPrefs.lastAutoStartFailedAt,
@@ -390,7 +394,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val charger = reader.charger()
             val detail = chosen?.let { session ->
                 val samples = chargingDb.samples(session.id)
-                val summary = ChargingAnalyzer.summarize(samples, design)
+                val summary = ChargingAnalyzer.summarize(samples, design ?: _charging.value.avgCapacityMah)
                 val notes = summary?.let {
                     ChargingAnalyzer.notes(it, session.maxChargerW, design, wired = Plug.isWired(session.plug))
                 }.orEmpty()

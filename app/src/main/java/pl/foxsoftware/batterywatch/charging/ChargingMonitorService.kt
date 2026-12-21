@@ -1,5 +1,6 @@
 package pl.foxsoftware.batterywatch.charging
 
+import android.Manifest
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
@@ -10,6 +11,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
@@ -52,7 +54,8 @@ class ChargingMonitorService : Service() {
     /** Numer bieżącej pętli; starsza pętla (sprzed ponownego startu) nie może zacząć sesji. */
     private var generation = 0
 
-    private var targetNotified = false
+    /** Próg, dla którego wysłano już alert w tej sesji (0 = żaden); zmiana progu w ustawieniach uzbraja alert od nowa. */
+    private var targetNotifiedFor = 0
     private var tempNotifiedAt = 0L
 
     private val unplugReceiver = object : BroadcastReceiver() {
@@ -74,7 +77,7 @@ class ChargingMonitorService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            prefs.suppressedUntilUnplug = true
+            prefs.suppressUntilUnplug(reader.live().levelPct)
             scope.launch { finish(unplugged = false) }
             return START_NOT_STICKY
         }
@@ -90,7 +93,7 @@ class ChargingMonitorService : Service() {
             if (finished) {
                 finished = false
                 loopStarted = false
-                targetNotified = false
+                targetNotifiedFor = 0
             }
             if (loopStarted) {
                 null
@@ -136,10 +139,17 @@ class ChargingMonitorService : Service() {
             } else {
                 unpluggedReads = 0
                 val live = reader.live()
+                // Bez odczytu prądu (jednostka jeszcze nieustalona) próbka zafałszowałaby mAh i moc: pomijamy ją.
+                // Przy ładowaniu to rzadkie, bo prąd ładowania w µA od razu przekracza próg jednostki.
+                val ma = live.dischargeMa
+                if (ma == null) {
+                    delay(SAMPLE_INTERVAL_MS)
+                    continue
+                }
                 val sample = ChargeSample(
                     timestamp = live.timestamp,
                     levelPct = live.levelPct,
-                    currentMa = -live.dischargeMa,
+                    currentMa = -ma,
                     voltageMv = live.voltageMv,
                     temperatureC = live.temperatureC,
                     screenOn = live.screenOn,
@@ -169,9 +179,11 @@ class ChargingMonitorService : Service() {
 
     private fun checkAlerts(s: ChargeSample) {
         val nm = getSystemService(NotificationManager::class.java)
+        // Gdy powiadomienia są wyłączone, alertu nie oznaczamy jako wysłanego: pojawi się po ich włączeniu
+        if (!canAlert(this)) return
         val target = prefs.targetLevel
-        if (target > 0 && s.levelPct >= target && !targetNotified) {
-            targetNotified = true
+        if (target > 0 && s.levelPct >= target && targetNotifiedFor != target) {
+            targetNotifiedFor = target
             nm.notify(
                 ALERT_TARGET_ID,
                 alert(getString(R.string.notif_target_title, s.levelPct), getString(R.string.notif_target_text, target)),
@@ -179,12 +191,13 @@ class ChargingMonitorService : Service() {
         }
         val alarm = prefs.tempAlarmC
         val now = System.currentTimeMillis()
-        if (alarm > 0 && s.temperatureC >= alarm && now - tempNotifiedAt > 15 * 60_000) {
+        val temp = s.temperatureC
+        if (alarm > 0 && temp != null && temp >= alarm && now - tempNotifiedAt > 15 * 60_000) {
             tempNotifiedAt = now
             nm.notify(
                 ALERT_TEMP_ID,
                 alert(
-                    getString(R.string.notif_temp_title, s.temperatureC),
+                    getString(R.string.notif_temp_title, temp),
                     getString(R.string.notif_temp_text),
                 ),
             )
@@ -223,7 +236,8 @@ class ChargingMonitorService : Service() {
     }
 
     private fun updateNotification(s: ChargeSample, plug: String?) {
-        val text = "%d%% · %d mA · %.1f W · %.1f °C".format(s.levelPct, s.currentMa, s.powerW, s.temperatureC)
+        val text = "%d%% · %d mA · %.1f W".format(s.levelPct, s.currentMa, s.powerW) +
+            (s.temperatureC?.let { " · %.1f °C".format(it) } ?: "")
         getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification(text, plug))
     }
 
@@ -297,6 +311,19 @@ class ChargingMonitorService : Service() {
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL_ALERTS, context.getString(R.string.channel_alerts), NotificationManager.IMPORTANCE_HIGH),
             )
+        }
+
+        /**
+         * Czy alert może się pokazać: uprawnienie POST_NOTIFICATIONS (istnieje od Androida 13; na 12 sprawdzanie go
+         * zawsze daje odmowę), powiadomienia aplikacji włączone i kanał alarmów niewyciszony.
+         */
+        fun canAlert(context: Context): Boolean {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) return false
+            val nm = context.getSystemService(NotificationManager::class.java)
+            if (!nm.areNotificationsEnabled()) return false
+            return nm.getNotificationChannel(CHANNEL_ALERTS)?.importance != NotificationManager.IMPORTANCE_NONE
         }
 
         /** @return false, gdy system nie pozwolił uruchomić usługi z tła. */

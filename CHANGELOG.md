@@ -7,6 +7,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - Export to CSV (#29). "Export CSV" buttons on History (battery samples from the selected range), Charging (every saved session with its samples: level, current, voltage, power, temperature, screen, charge counter) and Diagnosis (per-app battery use since the last full charge: mAh screen on/off, time in foreground/background, alarms, CPU, network). The file is saved through the system file picker, so the app needs no storage permission. Comma-separated, dot decimals, UTF-8, local time plus a Unix timestamp in ms.
+- Charging screen: when charge alerts are on but the app's notifications or the alerts channel are turned off, a note says so and opens the notification settings.
+
+### Changed
+- "Charging slowed down because of temperature" is now "Charging may have slowed down because of temperature". The details say that using the phone or the phone's charging profile can look the same.
+- The power tile on the Charging screen is called "Power into the battery". It is computed from the battery current and voltage, which is not the power the charger declares.
+- The capacity note says "of the capacity reported by the system" instead of "of design", because the reference value comes from `batterystats`.
+
+### Fixed
+Found in an external code audit of version 1.3.2.
+- Battery current on a fresh install: before the app had learned the unit, a small reading in µA (e.g. 8000 µA at 100% or in deep sleep) was read as mA, so it showed 8000 mA on the Live screen and in the overlay and was saved that way to History. Until the unit is known, a small reading now shows as "–" and is not saved. A phone that reports mA is recognized after a few readings on battery with the screen on.
+- Without a Diagnosis, the battery capacity note and the Live drain rate assumed 5500 mAh for every phone, so a healthy 4000 mAh battery could show 73% and a warning. Without a capacity reported by the system, the note is no longer shown. The drain rate uses the capacity measured in charging sessions, or shows "–".
+- Charging monitor: after "Stop", auto-start could stay blocked for the next charge when the system had killed the app before the charger was unplugged. The block now also ends after a restart, a level drop of 2 points or 12 hours.
+- Charging monitor: changing the charge alert threshold after the first alert (e.g. from 80% to 90%) did not arm a new alert in the same session.
+- Charging monitor: an alert was marked as sent even when notifications were turned off, so it never came back after turning them on.
+- Android 12: the "Tap to start the monitor" notification after a blocked auto-start never showed, because the app checked a notification permission that exists only from Android 13.
+- When the system did not report the battery level through `BatteryManager`, the value `Int.MIN_VALUE` could get into History. The level now falls back to `EXTRA_LEVEL / EXTRA_SCALE`. A missing temperature was shown and saved as 0 °C. It now shows as "–" and is left out of charts, alerts and summaries.
+- The charging session list showed the lowest and highest level as start and end (61% → 60% → 62% showed as 60% → 62%). It now shows the first and the last sample.
+- Actions: when the system did not save a setting, the app still said "Done" and logged it. Undo removed the log entry even when restoring failed. Both now report an error and keep the entry.
+- Actions with Shizuku: "Restrict in background" runs two commands. When the second one failed, the first one stayed applied with no entry in the log. The first one is now reverted. If reverting fails too, it is logged so it can be undone.
+- Release workflow: stops when the release signing key is missing, instead of publishing an APK signed with the debug key. CI also runs lint and builds the release variant.
 
 ## [1.4.2] - 2026-12-15
 
