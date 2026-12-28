@@ -59,6 +59,31 @@ class ChargingAnalyzerTest {
     }
 
     @Test
+    fun noCapacityNoteWithoutSystemCapacity() {
+        // Przed Diagnozą nie ma pojemności odniesienia: bez zgadywania (dawniej 5500 mAh) nie ma procentu kondycji
+        val s = ChargingAnalyzer.summarize(session())!!
+        val notes = ChargingAnalyzer.notes(s, maxChargerW = 80.0, designCapacityMah = null, wired = true)
+        assertTrue(notes.none { it.id == "capacity" })
+    }
+
+    @Test
+    fun missingTemperatureIsNotZero() {
+        val samples = session().map { it.copy(temperatureC = null) }
+        val s = ChargingAnalyzer.summarize(samples)!!
+        assertNull(s.maxTempC)
+        assertNull(s.avgTempC)
+        assertTrue(ChargingAnalyzer.notes(s, null, null, wired = true).none { it.id.startsWith("temp") })
+    }
+
+    @Test
+    fun noEtaFromCurrentWithoutCapacity() {
+        // Poziom stoi przez ostatnie 10 min, więc zostaje tylko prognoza z prądu, a ta wymaga pojemności
+        val flat = (0 until 80).map { i -> ChargeSample(i * step, 50, 2000, 4000, 30.0, false, null, STATUS_CHARGING) }
+        assertNull(ChargingAnalyzer.etaToFull(flat, null))
+        assertNotNull(ChargingAnalyzer.etaToFull(flat, 4000))
+    }
+
+    @Test
     fun detectsThermalThrottling() {
         val s = ChargingAnalyzer.summarize(session(hotThrottle = true))!!
         assertTrue(s.throttledMinutes > 20)

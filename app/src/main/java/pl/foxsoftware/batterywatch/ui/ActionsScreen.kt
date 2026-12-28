@@ -21,6 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -43,6 +46,8 @@ fun ActionsScreen(vm: MainViewModel, onAction: (FixAction) -> Unit) {
     val restricted by vm.restricted.collectAsState()
     val stopped by vm.stopped.collectAsState()
     LaunchedEffect(Unit) { vm.refreshStatus() }
+    var confirmStop by remember { mutableStateOf<String?>(null) }
+    ConfirmStopDialog(confirmStop, onConfirm = { vm.forceStop(it); confirmStop = null }, onDismiss = { confirmStop = null })
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
         SectionTitle(stringResource(R.string.act_settings))
@@ -139,14 +144,16 @@ fun ActionsScreen(vm: MainViewModel, onAction: (FixAction) -> Unit) {
                             name = vm.names.name(a.uid),
                             mah = "%.0f mAh".format(a.onBatteryMah),
                             // Alarmy tylko, gdy są: bez nich linia mieści się w jednym wierszu
-                            sub = if (a.wakeupAlarms > 0) {
+                            sub = if (!a.splitByScreen) {
+                                stringResource(R.string.app_sub_no_split, fmt(a.backgroundMs), a.wakeupAlarms)
+                            } else if (a.wakeupAlarms > 0) {
                                 stringResource(R.string.act_app_sub, a.onBatteryScreenOffMah, fmt(a.backgroundMs), a.wakeupAlarms)
                             } else {
                                 stringResource(R.string.act_app_sub_no_alarms, a.onBatteryScreenOffMah, fmt(a.backgroundMs))
                             },
                             restricted = pkg in restricted,
                             onRestrict = { onAction(FixAction.RestrictApp(pkg)) },
-                            onStop = { vm.forceStop(pkg) },
+                            onStop = { confirmStop = pkg },
                         )
                     }
                 }

@@ -20,7 +20,8 @@ data class DaySummary(
     val screenOnHours: Double,
     /** Liczba podłączeń ładowarki (przejścia "nie ładuje" -> "ładuje"). */
     val charges: Int,
-    val maxTempC: Double,
+    /** null = żadna próbka dnia nie miała temperatury. */
+    val maxTempC: Double?,
     /** Ile godzin dnia ma ciągłe dane; mało = dzień niepełny (np. pierwszy dzień, wyłączony telefon). */
     val coverageHours: Double,
 ) {
@@ -44,7 +45,8 @@ object HistoryAnalyzer {
      * Dzieli próbki na ciągłe odcinki (przerwa > [GAP_MS] = nowy odcinek) i uśrednia je w kubełkach czasowych,
      * tak żeby łącznie było najwyżej ok. [maxPoints] punktów.
      */
-    fun series(samples: List<Sample>, maxPoints: Int = 300, value: (Sample) -> Float): List<List<TimePoint>> {
+    /** [value] null = brak danych w tej próbce (np. temperatury): punkt jest pomijany. */
+    fun series(samples: List<Sample>, maxPoints: Int = 300, value: (Sample) -> Float?): List<List<TimePoint>> {
         if (samples.isEmpty()) return emptyList()
         val segments = mutableListOf<MutableList<Sample>>(mutableListOf(samples.first()))
         for ((a, b) in samples.zipWithNext()) {
@@ -56,18 +58,20 @@ object HistoryAnalyzer {
         val bucketMs = if (samples.size <= maxPoints || span <= 0) 0L else span / maxPoints + 1
         return segments.map { seg ->
             if (bucketMs == 0L) {
-                seg.map { TimePoint(it.timestamp, value(it), it.screenOnFraction.toFloat()) }
+                seg.mapNotNull { s -> value(s)?.let { TimePoint(s.timestamp, it, (s.screenOnFraction ?: 0.0).toFloat()) } }
             } else {
                 val start = seg.first().timestamp
-                seg.groupBy { (it.timestamp - start) / bucketMs }.values.map { b ->
+                seg.groupBy { (it.timestamp - start) / bucketMs }.values.mapNotNull { b ->
+                    val values = b.mapNotNull { value(it)?.toDouble() }
+                    if (values.isEmpty()) return@mapNotNull null
                     TimePoint(
                         t = b.map { it.timestamp }.average().toLong(),
-                        value = b.map { value(it).toDouble() }.average().toFloat(),
-                        shade = b.map { it.screenOnFraction }.average().toFloat(),
+                        value = values.average().toFloat(),
+                        shade = b.mapNotNull { it.screenOnFraction }.ifEmpty { listOf(0.0) }.average().toFloat(),
                     )
                 }
             }
-        }
+        }.filter { it.isNotEmpty() }
     }
 
     /** Podsumowanie każdego dnia (lokalna data próbki kończącej przedział), od najnowszego. */
@@ -86,7 +90,7 @@ object HistoryAnalyzer {
                 if (ms > GAP_MS) continue
                 val h = ms / 3_600_000.0
                 coverageH += h
-                screenOnH += b.screenOnFraction * h
+                screenOnH += (b.screenOnFraction ?: 0.0) * h
             }
             val daySamples = (pairs.map { it.first } + pairs.last().second)
             DaySummary(
@@ -95,7 +99,7 @@ object HistoryAnalyzer {
                 screenOffPctPerHour = HistoryDb.stats(daySamples).screenOffPctPerHour,
                 screenOnHours = screenOnH,
                 charges = charges,
-                maxTempC = pairs.maxOf { it.second.temperatureC },
+                maxTempC = pairs.mapNotNull { it.second.temperatureC }.maxOrNull(),
                 coverageHours = coverageH,
             )
         }.sortedByDescending { it.date }

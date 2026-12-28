@@ -130,6 +130,7 @@
     <string name="finding_screen_off_after">Bez nich byłoby ok. %1$.1f%%/h. Plan: ogranicz je w tle (przyciski poniżej), używaj telefonu normalnie przez dzień i uruchom analizę ponownie.</string>
     <string name="finding_screen_off_rest">Resztę zużywa system i sprzęt: sprawdź poniżej wnioski o modemie, Wi-Fi i wybudzeniach.</string>
     <string name="finding_screen_off_no_app_causes">Aplikacje nie tłumaczą tego zużycia: sprawdź poniżej wnioski o modemie, Wi-Fi i wybudzeniach.</string>
+    <string name="finding_screen_off_no_split">Ta wersja Androida nie podaje zużycia aplikacji osobno dla zgaszonego ekranu, więc nie widać, które je powodują: sprawdź wnioski poniżej.</string>
     <string name="cause_flashlight">Latarka</string>
     <string name="finding_gps_title">%1$s: GPS przez %2$s przy zgaszonym ekranie</string>
     <string name="finding_gps_detail">%1$d mAh. Plan: jeśli aplikacja nie potrzebuje lokalizacji w tle (nawigacja, trening), otwórz jej uprawnienia i ustaw Lokalizację na „Zezwalaj tylko podczas używania aplikacji”. Zostaw, jeśli to było nagrywanie trasy.</string>
@@ -152,8 +153,8 @@
     <string name="note_temp_high_detail">Ładowanie powyżej 45 °C najszybciej zużywa baterię. Zdejmij etui, nie ładuj pod poduszką ani podczas gier.</string>
     <string name="note_temp_warm_title">Telefon grzał się podczas ładowania (%1$.1f °C)</string>
     <string name="note_temp_warm_detail">Powyżej 40 °C przez %1$.0f min. Najczęstsze przyczyny: używanie telefonu, etui, ciepłe otoczenie.</string>
-    <string name="note_throttled_title">Ładowanie zwalniało przez temperaturę</string>
-    <string name="note_throttled_detail">Przez %1$.0f min prąd spadł poniżej 60%% szczytu przy temperaturze ≥ 39 °C, choć bateria miała &lt; 80%%.</string>
+    <string name="note_throttled_title">Ładowanie mogło zwalniać przez temperaturę</string>
+    <string name="note_throttled_detail">Przez %1$.0f min prąd spadł poniżej 60%% szczytu przy temperaturze ≥ 39 °C, choć bateria miała &lt; 80%%. Tak samo może wyglądać używanie telefonu albo profil ładowania, więc to prawdopodobna przyczyna, nie pewna.</string>
     <string name="note_at_full_title">Telefon długo stał na 100%% (%1$.1f h)</string>
     <string name="note_at_full_detail" formatted="false">Trzymanie pełnej baterii pod ładowarką przyspiesza zużycie. Włącz w ustawieniach baterii „Zoptymalizowane ładowanie” albo limit 80%, albo ustaw tu alert przy 80–90%.</string>
     <string name="note_screen_use_title">Używanie telefonu spowalniało ładowanie</string>
@@ -163,10 +164,11 @@
     <string name="note_slow_detail">Słaby kabel, port USB komputera albo ładowarka bez szybkiego ładowania. Telefony OnePlus/OPPO ładują szybko tylko z ładowarką SUPERVOOC.</string>
     <string name="note_paused_title">Ładowanie wstrzymane przez %1$.0f min</string>
     <string name="note_paused_detail" formatted="false">System wstrzymał ładowanie mimo podłączenia (inteligentne/zoptymalizowane ładowanie, limit 80% albo temperatura).</string>
-    <string name="note_capacity_title">Szacowana pojemność: %1$d mAh (%2$.0f%% nominalnej)</string>
+    <string name="note_capacity_title">Szacowana pojemność: %1$d mAh (%2$.0f%% pojemności podanej przez system)</string>
     <string name="note_capacity_detail_counter">Z ładunku dodanego między %1$d%% a %2$d%% (licznik ładunku). Pojedynczy pomiar może się mylić o ±10%%; patrz średnia z kilku sesji.</string>
     <string name="note_capacity_detail_integral">Z ładunku dodanego między %1$d%% a %2$d%% (całka prądu, mniej dokładna). Pojedynczy pomiar może się mylić o ±10%%; patrz średnia z kilku sesji.</string>
     <string name="msg_done">Zrobione: %1$s</string>
+    <string name="msg_write_failed">System nie zapisał zmiany: %1$s</string>
     <string name="export_csv">Eksportuj CSV</string>
     <string name="msg_exported">Zapisano</string>
     <string name="msg_error">Błąd: %1$s</string>
@@ -204,6 +206,7 @@
     <string name="confirm_shell">Polecenie: %1$s\n(bez Shizuku zostaną otwarte ustawienia)</string>
     <string name="confirm_open_settings">Otworzę odpowiedni ekran ustawień.</string>
     <string name="confirm_restrict">Aplikacja %1$s nie będzie mogła działać w tle (powiadomienia push mogą przychodzić z opóźnieniem). Z Shizuku można to cofnąć w zakładce Akcje; bez Shizuku otworzę ustawienia aplikacji.</string>
+    <string name="confirm_stop">Wymusić zatrzymanie %1$s? Aplikacja nie będzie działać ani pokazywać powiadomień, dopóki jej nie otworzysz.</string>
     <string name="confirm_run">Wykonaj</string>
     <string name="live_reading">Odczyt…</string>
     <string name="live_battery">Bateria</string>
@@ -211,6 +214,7 @@
     <string name="live_on_battery">na baterii</string>
     <string name="live_charge_current">Prąd ładowania</string>
     <string name="live_draw">Pobór</string>
+    <string name="live_current_learning">Ustalam jednostkę prądu…</string>
     <string name="live_rate">Tempo (30 s)</string>
     <string name="live_time_to_empty">~%1$.1f h do 0%%</string>
     <string name="live_chart_title">Pobór prądu [mA], ostatnie %1$d min</string>
@@ -236,13 +240,15 @@
     <string name="hist_level_chart" formatted="false">Poziom baterii [%] (tło: ekran włączony)</string>
     <string name="hist_days">Zużycie baterii w kolejnych dniach</string>
     <string name="hist_days_note">Suma wszystkich spadków poziomu baterii w ciągu dnia, więc przy doładowaniach może przekroczyć 100%. „Niepełny” oznacza, że przez część dnia telefon nie zapisał próbek.</string>
-    <string name="hist_day_sub">zgaszony ekran %1$s · ekran włączony %2$s · ładowania %3$d · maks. %4$.0f °C</string>
+    <string name="hist_day_sub">zgaszony ekran %1$s · ekran włączony %2$s · ładowania %3$d · maks. %4$s</string>
     <string name="hist_day_partial">niepełny</string>
     <string name="hist_day_today">dziś</string>
     <string name="hist_empty_note">Historia obejmuje do 30 dni i zapełnia się stopniowo. Jeśli jest pusta: pierwsza próbka pojawia się do 15 min po instalacji. Rozróżnienie ekranu włączonego i zgaszonego wymaga dostępu do danych o użyciu. Przerwy na wykresie oznaczają brak próbek (telefon wyłączony albo system opóźnił pomiar).</string>
     <string name="ch_alerts">Alerty</string>
     <string name="ch_notify_at">Powiadom po naładowaniu do</string>
     <string name="ch_temp_alarm">Alarm temperatury</string>
+    <string name="ch_alerts_blocked">Powiadomienia aplikacji albo kanał alarmów są wyłączone, więc alarmy ładowania się nie pokażą.</string>
+    <string name="ch_open_notification_settings">Ustawienia powiadomień</string>
     <string name="ch_sessions">Sesje ładowania</string>
     <string name="ch_no_sessions">Brak zapisanych sesji. Podłącz ładowarkę – monitor zapisze przebieg co 10 s.</string>
     <string name="ch_current">Bieżące ładowanie</string>
@@ -256,7 +262,7 @@
     <string name="ch_capacity_sub">pojemność ~%1$d mAh</string>
     <string name="ch_counter">licznik ładunku</string>
     <string name="ch_from_current">z prądu</string>
-    <string name="ch_power">Moc</string>
+    <string name="ch_power">Moc na baterii</string>
     <string name="ch_power_sub">szczyt · śr. %1$.1f W · %2$d mA</string>
     <string name="ch_temp_sub">maks. · śr. %1$.1f °C</string>
     <string name="ch_at_full">na 100%%: %1$s</string>
@@ -268,6 +274,7 @@
     <string name="ch_history">Historia ładowań (30 dni)</string>
     <string name="ch_show_latest">Pokaż najnowszą</string>
     <string name="ch_delete_session">Usuń tę sesję</string>
+    <string name="ch_delete_confirm">Usunąć tę sesję razem z próbkami? Nie da się tego cofnąć.</string>
     <string name="ch_monitor_active">Monitorowanie aktywne</string>
     <string name="ch_monitor_active_since">Monitorowanie aktywne od %1$s</string>
     <string name="ch_plugged_monitor_off">Podłączono (%1$s) – monitor wyłączony</string>
@@ -312,6 +319,8 @@
     <string name="diag_of_screen_off">z %1$s zgaszenia</string>
     <string name="diag_apps">Aplikacje na baterii (mAh, estymata systemu)</string>
     <string name="diag_app_sub">ekran wł. %1$.0f · zgaszony %2$.0f · w tle %3$s</string>
+    <string name="app_sub_no_split">w tle %1$s · alarmy %2$d</string>
+    <string name="diag_no_split">Na tej wersji Androida system podaje tylko łączne zużycie aplikacji, bez podziału na ekran włączony i zgaszony.</string>
     <string name="diag_app_top_off">zgaszony: najwięcej %1$s</string>
     <string name="diag_app_wakelocks">Wakelocki aplikacji (trzymanie CPU)</string>
     <string name="diag_kernel_wakelocks">Wakelocki jądra</string>

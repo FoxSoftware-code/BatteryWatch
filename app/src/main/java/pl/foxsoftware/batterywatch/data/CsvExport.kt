@@ -20,7 +20,7 @@ object CsvExport {
         samples.map {
             listOf(
                 time(it.timestamp, zone), it.timestamp, it.levelPct, it.dischargeMa,
-                num(it.temperatureC, 1), bool(it.charging), num(it.screenOnFraction, 3),
+                it.temperatureC?.let { t -> num(t, 1) }, bool(it.charging), it.screenOnFraction?.let { f -> num(f, 3) },
             )
         },
     )
@@ -36,7 +36,7 @@ object CsvExport {
                 listOf(
                     s.id, time(s.startTs, zone), s.plug, s.maxChargerW?.let { w -> num(w, 1) },
                     time(it.timestamp, zone), it.timestamp, it.levelPct, it.currentMa, it.voltageMv,
-                    num(it.powerW, 2), num(it.temperatureC, 1), bool(it.screenOn), it.chargeCounterUah, it.status,
+                    num(it.powerW, 2), it.temperatureC?.let { t -> num(t, 1) }, bool(it.screenOn), it.chargeCounterUah, it.status,
                 )
             }
         },
@@ -52,8 +52,11 @@ object CsvExport {
         apps.sortedByDescending { it.onBatteryMah }.map {
             listOf(
                 it.uid, name(it.uid), packageOf(it.uid),
-                num(it.onBatteryMah, 2), num(it.onBatteryScreenOnMah, 2), num(it.onBatteryScreenOffMah, 2),
-                num(it.chargingMah, 2), num(it.totalMah, 2),
+                num(it.onBatteryMah, 2),
+                // Puste, gdy system nie dzieli zużycia: zero znaczyłoby „nic nie zużyła”
+                num(it.onBatteryScreenOnMah, 2).takeIf { _ -> it.splitByScreen },
+                num(it.onBatteryScreenOffMah, 2).takeIf { _ -> it.splitByScreen },
+                num(it.chargingMah, 2).takeIf { _ -> it.splitByScreen }, num(it.totalMah, 2),
                 it.topMs, it.fgServiceMs, it.backgroundMs, it.cachedMs, it.wakeupAlarms,
                 it.cpuUserMs, it.cpuSystemMs, it.wifiRxBytes, it.mobileRxBytes,
             )

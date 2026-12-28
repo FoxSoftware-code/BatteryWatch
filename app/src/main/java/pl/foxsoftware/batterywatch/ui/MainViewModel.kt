@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -175,18 +176,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun str(id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
 
-    fun refreshStatus() {
+    fun refreshStatus() = viewModelScope.launch { loadStatus() }
+
+    /** Poza wątkiem głównym: to kilkadziesiąt, a z raportem kilkaset zapytań do systemu przy każdym powrocie do aplikacji. */
+    private suspend fun loadStatus() {
         OverlayService.sync(getApplication())
-        _permissions.value = reader.permissions()
-        _snapshot.value = reader.snapshot()
-        _shizuku.value = ShizukuState(ShizukuShell.isRunning(), ShizukuShell.hasPermission())
-        _applied.value = executor.history()
         refreshRestricted()
+        withContext(Dispatchers.Default) {
+            _permissions.value = reader.permissions()
+            _snapshot.value = reader.snapshot()
+            _shizuku.value = ShizukuState(ShizukuShell.isRunning(), ShizukuShell.hasPermission())
+            _applied.value = executor.history()
+        }
         refreshStopped()
     }
 
-    private fun refreshStopped() {
-        val report = _diagnosis.value.report ?: return
+    private suspend fun refreshStopped() = withContext(Dispatchers.Default) {
+        val report = _diagnosis.value.report ?: return@withContext
         _stopped.value = report.apps.mapNotNull { names.packageOf(it.uid) }.filter(names::isStopped).toSet()
     }
 
@@ -278,7 +284,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 samples = samples,
                 stats = HistoryDb.stats(samples),
                 levelSeries = HistoryAnalyzer.series(samples) { it.levelPct.toFloat() },
-                tempSeries = HistoryAnalyzer.series(samples) { it.temperatureC.toFloat() },
+                tempSeries = HistoryAnalyzer.series(samples) { it.temperatureC?.toFloat() },
                 days = HistoryAnalyzer.daily(samples),
                 // Oś czasu od pierwszej próbki, gdy danych jest mniej niż wybrany zakres (np. świeża instalacja)
                 from = maxOf(from, samples.firstOrNull()?.timestamp ?: from),
@@ -311,24 +317,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Komunikat z [block] albo opis błędu. Shizuku może paść w trakcie polecenia, a wyjątek zamknąłby aplikację. */
+    private suspend fun attempt(block: suspend () -> String): String = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        str(R.string.msg_error, e.message ?: e.javaClass.simpleName)
+    }
+
     fun run(action: FixAction) = viewModelScope.launch {
-        _message.value = try {
-            executor.execute(action)
-        } catch (e: Exception) {
-            str(R.string.msg_error, e.message.orEmpty())
-        }
+        _message.value = attempt { executor.execute(action) }
         refreshStatus()
     }
 
     /** Kilka zmian ustawień z planu naprawy po kolei; jeden komunikat na koniec. */
     fun runAll(actions: List<FixAction>) = viewModelScope.launch {
-        val messages = actions.map { a ->
-            try {
-                executor.execute(a)
-            } catch (e: Exception) {
-                str(R.string.msg_error, e.message.orEmpty())
-            }
-        }
+        val messages = actions.map { a -> attempt { executor.execute(a) } }
         _message.value = messages.distinct().joinToString("\n")
         refreshStatus()
     }
@@ -339,12 +344,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun forceStop(pkg: String) = viewModelScope.launch {
-        _message.value = executor.forceStop(pkg)
+        _message.value = attempt { executor.forceStop(pkg) }
         refreshStopped()
     }
 
     fun undo(a: AppliedAction) = viewModelScope.launch {
-        _message.value = executor.undo(a)
+        _message.value = attempt { executor.undo(a) }
         refreshStatus()
     }
 
@@ -353,8 +358,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Po zgodzie Shizuku Diagnoza, która wcześniej padła na braku DUMP, czyta już dane przez Shizuku. */
-    fun onShizukuResult() {
-        refreshStatus()
+    fun onShizukuResult() = viewModelScope.launch {
+        loadStatus()
         if (_shizuku.value.granted && _diagnosis.value.report == null && !_diagnosis.value.loading) analyze()
     }
 
@@ -362,7 +367,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun grantPermissionsViaShizuku() = viewModelScope.launch {
         val app = getApplication<Application>()
         PermissionSetup.grantViaShizuku(app.packageName)
-        refreshStatus()
+        loadStatus()
         // O wyniku decyduje faktyczny stan uprawnień, nie kody wyjścia poleceń (pm grant bywa niekonsekwentny)
         val missing = _permissions.value.missingAdb()
         _message.value = if (missing.isEmpty()) {
@@ -373,7 +378,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (missing.isEmpty()) analyze()
     }
 
-    private fun designCapacityMah(): Int = _diagnosis.value.report?.estimatedCapacityMah?.takeIf { it > 0 } ?: 5500
+    /**
+     * Pojemność podana przez system w batterystats (po Diagnozie); null przed Diagnozą. Bez niej nie pokazujemy
+     * procentu pojemności: wartość zgadnięta dla wszystkich telefonów (dawniej 5500 mAh) dawała fałszywe zużycie.
+     */
+    private fun designCapacityMah(): Int? = _diagnosis.value.report?.estimatedCapacityMah?.takeIf { it > 0 }
 
     private fun readChargingSettings() = ChargingSettings(
         chargingPrefs.autoMonitor, chargingPrefs.targetLevel, chargingPrefs.tempAlarmC, chargingPrefs.lastAutoStartFailedAt,
@@ -383,6 +392,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshCharging(full: Boolean = false) = viewModelScope.launch {
         val design = designCapacityMah()
         val state = withContext(Dispatchers.IO) {
+            if (chargingActive.value == null) chargingDb.closeAbandoned(System.currentTimeMillis())
             val sessions = chargingDb.sessions()
             val chosen = selectedSessionId?.let { id -> sessions.firstOrNull { it.id == id } }
                 ?: sessions.firstOrNull { it.id == chargingActive.value }
@@ -390,7 +400,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val charger = reader.charger()
             val detail = chosen?.let { session ->
                 val samples = chargingDb.samples(session.id)
-                val summary = ChargingAnalyzer.summarize(samples, design)
+                val summary = ChargingAnalyzer.summarize(samples, design ?: _charging.value.avgCapacityMah)
                 val notes = summary?.let {
                     ChargingAnalyzer.notes(it, session.maxChargerW, design, wired = Plug.isWired(session.plug))
                 }.orEmpty()

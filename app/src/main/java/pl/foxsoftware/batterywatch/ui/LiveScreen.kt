@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontFamily
 import pl.foxsoftware.batterywatch.R
 import pl.foxsoftware.batterywatch.domain.FindingsEngine
+import pl.foxsoftware.batterywatch.domain.LiveRate
 import pl.foxsoftware.batterywatch.overlay.OverlayField
 
 @Composable
@@ -39,23 +40,25 @@ fun LiveScreen(vm: MainViewModel) {
     val samples by vm.live.collectAsState()
     val cpu by vm.cpu.collectAsState()
     val diagnosis by vm.diagnosis.collectAsState()
+    val chargingState by vm.charging.collectAsState()
 
     // Odświeżanie tylko, gdy ten ekran jest widoczny (w tle i przy zgaszonym ekranie pętle stoją)
     RepeatWhileVisible(2_000) { vm.sampleLive() }
     RepeatWhileVisible(10_000) { vm.refreshCpu() }
+    // Pojemność zmierzoną w sesjach liczy odświeżenie Ładowania; bez tego tempo czekałoby na wejście na tamten ekran
+    LaunchedEffect(Unit) { if (chargingState.avgCapacityMah == null) vm.refreshCharging(full = true) }
 
     val s = samples.lastOrNull()
-    val capacity = diagnosis.report?.estimatedCapacityMah?.takeIf { it > 0 } ?: 5500
+    // Pojemność z systemu (Diagnoza) albo zmierzona w sesjach ładowania; bez niej nie zgadujemy tempa w %/h
+    val capacity = diagnosis.report?.estimatedCapacityMah?.takeIf { it > 0 } ?: chargingState.avgCapacityMah
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
         OverlayCard(vm)
         if (s == null) {
             Text(stringResource(R.string.live_reading))
             return@Column
         }
-        // Średnia z ostatnich 30 s wygładza skoki prądu
-        val recent = samples.takeLast(15)
-        val avgMa = recent.map { it.dischargeMa }.average()
-        val pctPerHour = avgMa / capacity * 100
+        val pctPerHour = capacity?.let { c -> LiveRate.averageMa(samples)?.let { it / c * 100 } }
+        val ma = s.dischargeMa
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatTile(
@@ -64,19 +67,22 @@ fun LiveScreen(vm: MainViewModel) {
             )
             StatTile(
                 // Według kierunku prądu: na ładowarce telefon może brać więcej, niż ona daje
-                stringResource(if (s.dischargeMa < 0) R.string.live_charge_current else R.string.live_draw),
-                "${kotlin.math.abs(s.dischargeMa)} mA",
+                stringResource(if (ma != null && ma < 0) R.string.live_charge_current else R.string.live_draw),
+                // null: jednostka prądu jeszcze nieustalona (pierwsze odczyty po instalacji), nie 0 mA
+                ma?.let { "${kotlin.math.abs(it)} mA" } ?: "–",
                 Modifier.weight(1f),
-                "%.2f W".format(kotlin.math.abs(s.powerMw) / 1000),
+                s.powerMw?.let { "%.2f W".format(kotlin.math.abs(it) / 1000) } ?: stringResource(R.string.live_current_learning),
             )
         }
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile(stringResource(R.string.temperature), "%.1f °C".format(s.temperatureC), Modifier.weight(1f), "${s.voltageMv} mV")
+            StatTile(stringResource(R.string.temperature), s.temperatureC?.let { "%.1f °C".format(it) } ?: "–", Modifier.weight(1f), "${s.voltageMv} mV")
             StatTile(
                 stringResource(R.string.live_rate),
-                if (s.charging) "–" else "%.1f %%/h".format(pctPerHour),
+                if (s.onPower || pctPerHour == null) "–" else "%.1f %%/h".format(pctPerHour),
                 Modifier.weight(1f),
-                if (!s.charging && pctPerHour > 0.1) stringResource(R.string.live_time_to_empty, s.levelPct / pctPerHour) else null,
+                if (!s.onPower && pctPerHour != null && pctPerHour > 0.1) {
+                    stringResource(R.string.live_time_to_empty, s.levelPct / pctPerHour)
+                } else null,
             )
         }
 
@@ -88,7 +94,7 @@ fun LiveScreen(vm: MainViewModel) {
             ),
         )
         // Przy ładowaniu prąd jest ujemny: z minY = 0 wykres byłby płaską linią na zerze
-        val currents = samples.map { it.dischargeMa.toFloat() }
+        val currents = samples.mapNotNull { it.dischargeMa?.toFloat() }
         LineChart(
             currents,
             minY = if (currents.any { it < 0f }) null else 0f,
@@ -230,8 +236,10 @@ private fun CpuSinceChargeCard(vm: MainViewModel) {
                     val value = "%.0f mAh".format(a.onBatteryMah) +
                         (capacity?.let { " · %.1f%%".format(a.onBatteryMah / it * 100) } ?: "")
                     val cpuMs = a.cpuUserMs + a.cpuSystemMs
-                    val sub = stringResource(R.string.live_app_battery_sub, a.onBatteryScreenOffMah) +
-                        (if (cpuMs > 0) " · " + stringResource(R.string.live_app_cpu, FindingsEngine.fmt(cpuMs)) else "")
+                    val sub = listOfNotNull(
+                        if (a.splitByScreen) stringResource(R.string.live_app_battery_sub, a.onBatteryScreenOffMah) else null,
+                        if (cpuMs > 0) stringResource(R.string.live_app_cpu, FindingsEngine.fmt(cpuMs)) else null,
+                    ).joinToString(" · ").ifEmpty { null }
                     KeyValueRow(vm.names.name(a.uid), value, sub)
                 }
             }

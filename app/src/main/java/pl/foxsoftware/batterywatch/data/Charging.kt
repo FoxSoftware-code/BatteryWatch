@@ -92,7 +92,7 @@ class ChargingDb(context: Context) : SQLiteOpenHelper(context, "charging.db", nu
                     levelPct = c.getInt(1),
                     currentMa = c.getInt(2),
                     voltageMv = c.getInt(3),
-                    temperatureC = c.getDouble(4),
+                    temperatureC = if (c.isNull(4)) null else c.getDouble(4),
                     screenOn = c.getInt(5) == 1,
                     chargeCounterUah = if (c.isNull(6)) null else c.getLong(6),
                     status = c.getInt(7),
@@ -109,11 +109,29 @@ class ChargingDb(context: Context) : SQLiteOpenHelper(context, "charging.db", nu
         "SELECT MAX(ts) FROM samples WHERE session_id = ?", arrayOf(sessionId.toString()),
     ).use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null }
 
+    /**
+     * Kończy sesję, której usługa już nie prowadzi (system zabił ją i nie wznowił), z czasem ostatniej próbki.
+     * Świeżą zostawia: usługa po szybkim restarcie jeszcze ją podejmie ([RESUME_GAP_MS]).
+     */
+    fun closeAbandoned(nowMs: Long) {
+        val open = openSession() ?: return
+        val last = lastSampleTs(open.id) ?: open.startTs
+        if (nowMs - last > RESUME_GAP_MS) endSession(open.id, last)
+    }
+
+    companion object {
+        /** Przerwa, po której nie kontynuujemy starej sesji, tylko zaczynamy nową. */
+        const val RESUME_GAP_MS = 5 * 60_000L
+    }
+
     fun openSession(): ChargeSession? = sessions(1).firstOrNull { it.active }
 
     fun sessions(limit: Int = 30): List<ChargeSession> = readableDatabase.rawQuery(
         """
-        SELECT s.id, s.start_ts, s.end_ts, s.plug, s.max_charger_w, MIN(m.level), MAX(m.level), MAX(m.temp), MAX(m.ma)
+        SELECT s.id, s.start_ts, s.end_ts, s.plug, s.max_charger_w,
+            (SELECT level FROM samples WHERE session_id = s.id ORDER BY ts LIMIT 1),
+            (SELECT level FROM samples WHERE session_id = s.id ORDER BY ts DESC LIMIT 1),
+            MAX(m.temp), MAX(m.ma)
         FROM sessions s LEFT JOIN samples m ON m.session_id = s.id
         GROUP BY s.id ORDER BY s.start_ts DESC LIMIT ?
         """.trimIndent(),
@@ -138,6 +156,26 @@ class ChargingDb(context: Context) : SQLiteOpenHelper(context, "charging.db", nu
 }
 
 /** Ustawienia monitora ładowania. */
+/** Stan z chwili ręcznego „Stop” (zob. [ChargingPrefs.suppressUntilUnplug]). */
+data class Suppression(val atMs: Long, val elapsedMs: Long, val levelPct: Int) {
+
+    /**
+     * Czy sesja zasilania, w której użytkownik nacisnął „Stop”, na pewno się skończyła. Bez odbiornika odłączenia
+     * (zabity proces) wnioskujemy z tego, co zostaje: restart telefonu (elapsedRealtime mniejszy niż w chwili „Stop”),
+     * spadek poziomu o [LEVEL_DROP] punkty (bateria pracowała bez ładowarki) albo upływ [MAX_AGE_MS].
+     * Pojedynczy punkt spadku nie wystarcza: telefony z ochroną baterii wahają się o 1% na ładowarce.
+     */
+    fun expired(nowMs: Long, nowElapsedMs: Long, levelPct: Int): Boolean =
+        nowElapsedMs < elapsedMs ||
+            (this.levelPct >= 0 && levelPct in 0..100 && levelPct <= this.levelPct - LEVEL_DROP) ||
+            nowMs - atMs > MAX_AGE_MS
+
+    companion object {
+        const val LEVEL_DROP = 2
+        const val MAX_AGE_MS = 12 * 3_600_000L
+    }
+}
+
 class ChargingPrefs(context: Context) {
     private val sp = context.getSharedPreferences("charging", Context.MODE_PRIVATE)
 
@@ -151,6 +189,13 @@ class ChargingPrefs(context: Context) {
         get() = sp.getInt("target", 0)
         set(v) = sp.edit().putInt("target", v).apply()
 
+    /** Próg, dla którego w sesji [sessionId] wysłano już alert (0 = żaden); przeżywa restart procesu. */
+    fun notifiedTarget(sessionId: Long): Int =
+        if (sp.getLong("notified_session", -1) == sessionId) sp.getInt("notified_target", 0) else 0
+
+    fun setNotifiedTarget(sessionId: Long, target: Int) =
+        sp.edit().putLong("notified_session", sessionId).putInt("notified_target", target).apply()
+
     /** Alarm temperatury w °C (0 = wyłączony). */
     var tempAlarmC: Int
         get() = sp.getInt("temp_alarm", 42)
@@ -160,6 +205,26 @@ class ChargingPrefs(context: Context) {
     var suppressedUntilUnplug: Boolean
         get() = sp.getBoolean("suppressed", false)
         set(v) = sp.edit().putBoolean("suppressed", v).apply()
+
+    /**
+     * Ręczny „Stop”: blokada do odłączenia razem z chwilą i poziomem baterii, po których [ChargingTrigger] pozna,
+     * że ta sesja zasilania już minęła, także gdy system zabił proces z odbiornikiem odłączenia.
+     */
+    fun suppressUntilUnplug(levelPct: Int) {
+        sp.edit()
+            .putBoolean("suppressed", true)
+            .putLong("suppressed_at", System.currentTimeMillis())
+            .putLong("suppressed_elapsed", android.os.SystemClock.elapsedRealtime())
+            .putInt("suppressed_level", levelPct)
+            .apply()
+    }
+
+    val suppression: Suppression?
+        get() = if (!suppressedUntilUnplug) null else Suppression(
+            atMs = sp.getLong("suppressed_at", 0),
+            elapsedMs = sp.getLong("suppressed_elapsed", 0),
+            levelPct = sp.getInt("suppressed_level", -1),
+        )
 
     /** Ostatnia nieudana próba startu w tle (system zablokował usługę pierwszoplanową). */
     var lastAutoStartFailedAt: Long

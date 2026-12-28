@@ -143,6 +143,13 @@ fun DiagnosisScreen(vm: MainViewModel, onAction: (FixAction) -> Unit) {
 
         item {
             SectionTitle(stringResource(R.string.diag_apps))
+            if (r.apps.any { !it.splitByScreen }) {
+                Text(
+                    stringResource(R.string.diag_no_split),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             ExportCsvButton("apps", vm::exportApps, Modifier.padding(bottom = 8.dp))
         }
         item {
@@ -181,15 +188,20 @@ fun DiagnosisScreen(vm: MainViewModel, onAction: (FixAction) -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    if (!searching && shown.isEmpty()) Text(stringResource(R.string.no_data), style = MaterialTheme.typography.bodySmall)
                     shown.forEach { a ->
                         val off = a.topScreenOffComponent()?.let { " · " + stringResource(R.string.diag_app_top_off, it) } ?: ""
                         Column(Modifier.clickable { expandedUid = if (expandedUid == a.uid) null else a.uid }) {
                             KeyValueRow(
                                 vm.names.name(a.uid),
                                 "%.0f".format(a.onBatteryMah),
-                                stringResource(
-                                    R.string.diag_app_sub, a.onBatteryScreenOnMah, a.onBatteryScreenOffMah, fmt(a.backgroundMs),
-                                ) + off,
+                                if (a.splitByScreen) {
+                                    stringResource(
+                                        R.string.diag_app_sub, a.onBatteryScreenOnMah, a.onBatteryScreenOffMah, fmt(a.backgroundMs),
+                                    ) + off
+                                } else {
+                                    stringResource(R.string.app_sub_no_split, fmt(a.backgroundMs), a.wakeupAlarms)
+                                },
                             )
                         }
                         if (expandedUid == a.uid) AppDetailCard(vm, r, a, onAction)
@@ -366,6 +378,8 @@ private fun AppDetailCard(vm: MainViewModel, r: BatteryStatsReport, a: AppUsage,
     val restrictable = diagnosis.restrictable[a.uid]
     val restricted by vm.restricted.collectAsState()
     val wakelocks = remember(r, a.uid) { AppSearch.wakelocksOf(r, a.uid) }
+    var confirmStop by remember { mutableStateOf<String?>(null) }
+    ConfirmStopDialog(confirmStop, onConfirm = { vm.forceStop(it); confirmStop = null }, onDismiss = { confirmStop = null })
     Card(
         Modifier.fillMaxWidth().padding(vertical = 4.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -376,9 +390,11 @@ private fun AppDetailCard(vm: MainViewModel, r: BatteryStatsReport, a: AppUsage,
                 stringResource(R.string.app_detail_on_battery), mah(a.onBatteryMah),
                 r.dischargeMah.takeIf { it > 0 }?.let { stringResource(R.string.app_detail_share, a.onBatteryMah / it * 100) },
             )
-            KeyValueRow(stringResource(R.string.screen_on), mah(a.onBatteryScreenOnMah))
-            KeyValueRow(stringResource(R.string.screen_off), mah(a.onBatteryScreenOffMah))
-            KeyValueRow(stringResource(R.string.app_detail_charging), mah(a.chargingMah))
+            if (a.splitByScreen) {
+                KeyValueRow(stringResource(R.string.screen_on), mah(a.onBatteryScreenOnMah))
+                KeyValueRow(stringResource(R.string.screen_off), mah(a.onBatteryScreenOffMah))
+                KeyValueRow(stringResource(R.string.app_detail_charging), mah(a.chargingMah))
+            }
 
             val components = a.screenOffComponents.entries.filter { it.value.mah > 0.1 }.sortedByDescending { it.value.mah }
             if (components.isNotEmpty()) {
@@ -414,7 +430,7 @@ private fun AppDetailCard(vm: MainViewModel, r: BatteryStatsReport, a: AppUsage,
                             Text(stringResource(R.string.action_restrict_background))
                         }
                     }
-                    OutlinedButton(onClick = { vm.forceStop(p) }) { Text(stringResource(R.string.stop)) }
+                    OutlinedButton(onClick = { confirmStop = p }) { Text(stringResource(R.string.stop)) }
                 }
             }
         }
