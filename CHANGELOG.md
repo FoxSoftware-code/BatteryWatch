@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-28
+
 ### Added
 - Export to CSV (#29). "Export CSV" buttons on History (battery samples from the selected range), Charging (every saved session with its samples: level, current, voltage, power, temperature, screen, charge counter) and Diagnosis (per-app battery use since the last full charge: mAh screen on/off, time in foreground/background, alarms, CPU, network). The file is saved through the system file picker, so the app needs no storage permission. Comma-separated, dot decimals, UTF-8, local time plus a Unix timestamp in ms.
 - Charging screen: when charge alerts are on but the app's notifications or the alerts channel are turned off, a note says so and opens the notification settings.
@@ -162,6 +164,7 @@ First public release.
 - **History**: screen-on vs screen-off drain, sampled every 15 minutes.
 - **Actions**: brightness, timeout, background scanning, restricting apps. Every change can be undone.
 
+[1.5.0]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.3.2...v1.4.0

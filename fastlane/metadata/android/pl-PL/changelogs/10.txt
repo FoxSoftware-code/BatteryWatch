@@ -1,0 +1,3 @@
+Nowość: eksport Historii, sesji ładowania i zużycia aplikacji do CSV.
+Poprawki: pusta lista aplikacji na Androidzie 14; błędne tempo zużycia w Historii (ochrona baterii, noce w Doze); zły prąd tuż po instalacji; fałszywe ostrzeżenie o pojemności; sesje ładowania wiszące jako „w toku”; powtarzane lub brakujące alerty; cofanie ograniczeń aplikacji.
+Zatrzymanie aplikacji i usunięcie sesji wymagają potwierdzenia.

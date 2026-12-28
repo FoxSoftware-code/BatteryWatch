@@ -1,0 +1,3 @@
+New: export History, charging sessions and app usage to CSV.
+Fixed: empty app list on Android 14; wrong drain rates in History (battery protection, nights in Doze); wrong current right after installation; false battery capacity warning; charging sessions stuck "in progress"; repeated or missing charge alerts; undoing app restrictions.
+Stopping an app and deleting a session now ask for confirmation.
