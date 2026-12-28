@@ -56,6 +56,7 @@ fun ChargingScreen(vm: MainViewModel) {
     val active by vm.chargingActive.collectAsState()
     val settings by vm.chargingSettings.collectAsState()
     val ctx = LocalContext.current
+    var confirmDelete by remember { mutableStateOf<Long?>(null) }
 
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     fun ensureNotifications() {
@@ -80,6 +81,14 @@ fun ChargingScreen(vm: MainViewModel) {
     }
     // Po starcie/zatrzymaniu usługi przeładuj od razu
     LaunchedEffect(active) { vm.refreshCharging(full = active == null) }
+
+    confirmDelete?.let { id ->
+        ConfirmDialog(
+            stringResource(R.string.ch_delete_session), stringResource(R.string.ch_delete_confirm),
+            onConfirm = { vm.deleteChargingSession(id); confirmDelete = null },
+            onDismiss = { confirmDelete = null },
+        )
+    }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
         MonitorCard(
@@ -206,7 +215,7 @@ fun ChargingScreen(vm: MainViewModel) {
         if (!d.session.active) {
             Row(Modifier.padding(top = 8.dp)) {
                 TextButton(onClick = { vm.selectChargingSession(null) }) { Text(stringResource(R.string.ch_show_latest)) }
-                TextButton(onClick = { vm.deleteChargingSession(d.session.id) }) { Text(stringResource(R.string.ch_delete_session)) }
+                TextButton(onClick = { confirmDelete = d.session.id }) { Text(stringResource(R.string.ch_delete_session)) }
             }
         }
         ExportCsvButton("charging", vm::exportCharging, Modifier.padding(top = 8.dp))

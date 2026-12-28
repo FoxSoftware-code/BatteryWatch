@@ -54,8 +54,6 @@ class ChargingMonitorService : Service() {
     /** Numer bieżącej pętli; starsza pętla (sprzed ponownego startu) nie może zacząć sesji. */
     private var generation = 0
 
-    /** Próg, dla którego wysłano już alert w tej sesji (0 = żaden); zmiana progu w ustawieniach uzbraja alert od nowa. */
-    private var targetNotifiedFor = 0
     private var tempNotifiedAt = 0L
 
     private val unplugReceiver = object : BroadcastReceiver() {
@@ -100,7 +98,6 @@ class ChargingMonitorService : Service() {
             if (finished) {
                 finished = false
                 loopStarted = false
-                targetNotifiedFor = 0
             }
             if (loopStarted) {
                 null
@@ -127,7 +124,7 @@ class ChargingMonitorService : Service() {
         val id = synchronized(this) {
             if (finished || gen != generation) return
             val open = db.openSession()
-            sessionId = if (open != null && System.currentTimeMillis() - (db.lastSampleTs(open.id) ?: 0) < 5 * 60_000) {
+            sessionId = if (open != null && System.currentTimeMillis() - (db.lastSampleTs(open.id) ?: 0) < ChargingDb.RESUME_GAP_MS) {
                 open.id
             } else {
                 open?.let { db.endSession(it.id, db.lastSampleTs(it.id) ?: it.startTs) }
@@ -172,7 +169,7 @@ class ChargingMonitorService : Service() {
                     c.maxChargerW?.let { db.updateMaxChargerW(id, it) }
                     _lastSample.value = sample
                     updateNotification(sample, c.plugged)
-                    checkAlerts(sample)
+                    checkAlerts(id, sample)
                     true
                 }
                 // Sesję zakończył już ktoś inny i on posprząta
@@ -184,13 +181,14 @@ class ChargingMonitorService : Service() {
         synchronized(this) { if (sessionId == id) finish(unplugged = true) }
     }
 
-    private fun checkAlerts(s: ChargeSample) {
+    private fun checkAlerts(session: Long, s: ChargeSample) {
         val nm = getSystemService(NotificationManager::class.java)
         // Gdy powiadomienia są wyłączone, alertu nie oznaczamy jako wysłanego: pojawi się po ich włączeniu
         if (!canAlert(this)) return
         val target = prefs.targetLevel
-        if (target > 0 && s.levelPct >= target && targetNotifiedFor != target) {
-            targetNotifiedFor = target
+        // Raz na sesję i próg; zmiana progu w ustawieniach uzbraja alert od nowa
+        if (target > 0 && s.levelPct >= target && prefs.notifiedTarget(session) != target) {
+            prefs.setNotifiedTarget(session, target)
             nm.notify(
                 ALERT_TARGET_ID,
                 alert(getString(R.string.notif_target_title, s.levelPct), getString(R.string.notif_target_text, target)),

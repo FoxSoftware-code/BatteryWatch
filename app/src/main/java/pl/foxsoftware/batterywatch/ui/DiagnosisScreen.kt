@@ -366,6 +366,8 @@ private fun AppDetailCard(vm: MainViewModel, r: BatteryStatsReport, a: AppUsage,
     val restrictable = diagnosis.restrictable[a.uid]
     val restricted by vm.restricted.collectAsState()
     val wakelocks = remember(r, a.uid) { AppSearch.wakelocksOf(r, a.uid) }
+    var confirmStop by remember { mutableStateOf<String?>(null) }
+    ConfirmStopDialog(confirmStop, onConfirm = { vm.forceStop(it); confirmStop = null }, onDismiss = { confirmStop = null })
     Card(
         Modifier.fillMaxWidth().padding(vertical = 4.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -414,7 +416,7 @@ private fun AppDetailCard(vm: MainViewModel, r: BatteryStatsReport, a: AppUsage,
                             Text(stringResource(R.string.action_restrict_background))
                         }
                     }
-                    OutlinedButton(onClick = { vm.forceStop(p) }) { Text(stringResource(R.string.stop)) }
+                    OutlinedButton(onClick = { confirmStop = p }) { Text(stringResource(R.string.stop)) }
                 }
             }
         }

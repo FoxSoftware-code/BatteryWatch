@@ -387,6 +387,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshCharging(full: Boolean = false) = viewModelScope.launch {
         val design = designCapacityMah()
         val state = withContext(Dispatchers.IO) {
+            if (chargingActive.value == null) chargingDb.closeAbandoned(System.currentTimeMillis())
             val sessions = chargingDb.sessions()
             val chosen = selectedSessionId?.let { id -> sessions.firstOrNull { it.id == id } }
                 ?: sessions.firstOrNull { it.id == chargingActive.value }

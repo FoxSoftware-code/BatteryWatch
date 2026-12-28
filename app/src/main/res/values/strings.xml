@@ -205,6 +205,7 @@
     <string name="confirm_shell">Command: %1$s\n(without Shizuku the settings will open)</string>
     <string name="confirm_open_settings">I\'ll open the relevant settings screen.</string>
     <string name="confirm_restrict">%1$s won\'t be able to run in the background (push notifications may be delayed). With Shizuku you can undo it in the Actions tab; without Shizuku I\'ll open the app\'s settings.</string>
+    <string name="confirm_stop">Force stop %1$s? It won\'t run or show notifications until you open it again.</string>
     <string name="confirm_run">Run</string>
     <string name="live_reading">Reading…</string>
     <string name="live_battery">Battery</string>
@@ -272,6 +273,7 @@
     <string name="ch_history">Charging history (30 days)</string>
     <string name="ch_show_latest">Show latest</string>
     <string name="ch_delete_session">Delete this session</string>
+    <string name="ch_delete_confirm">Delete this session with all its samples? This can\'t be undone.</string>
     <string name="ch_monitor_active">Monitoring active</string>
     <string name="ch_monitor_active_since">Monitoring active since %1$s</string>
     <string name="ch_plugged_monitor_off">Plugged in (%1$s) – monitor off</string>

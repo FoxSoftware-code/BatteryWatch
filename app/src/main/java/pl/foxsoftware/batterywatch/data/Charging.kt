@@ -109,6 +109,21 @@ class ChargingDb(context: Context) : SQLiteOpenHelper(context, "charging.db", nu
         "SELECT MAX(ts) FROM samples WHERE session_id = ?", arrayOf(sessionId.toString()),
     ).use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null }
 
+    /**
+     * Kończy sesję, której usługa już nie prowadzi (system zabił ją i nie wznowił), z czasem ostatniej próbki.
+     * Świeżą zostawia: usługa po szybkim restarcie jeszcze ją podejmie ([RESUME_GAP_MS]).
+     */
+    fun closeAbandoned(nowMs: Long) {
+        val open = openSession() ?: return
+        val last = lastSampleTs(open.id) ?: open.startTs
+        if (nowMs - last > RESUME_GAP_MS) endSession(open.id, last)
+    }
+
+    companion object {
+        /** Przerwa, po której nie kontynuujemy starej sesji, tylko zaczynamy nową. */
+        const val RESUME_GAP_MS = 5 * 60_000L
+    }
+
     fun openSession(): ChargeSession? = sessions(1).firstOrNull { it.active }
 
     fun sessions(limit: Int = 30): List<ChargeSession> = readableDatabase.rawQuery(
@@ -173,6 +188,13 @@ class ChargingPrefs(context: Context) {
     var targetLevel: Int
         get() = sp.getInt("target", 0)
         set(v) = sp.edit().putInt("target", v).apply()
+
+    /** Próg, dla którego w sesji [sessionId] wysłano już alert (0 = żaden); przeżywa restart procesu. */
+    fun notifiedTarget(sessionId: Long): Int =
+        if (sp.getLong("notified_session", -1) == sessionId) sp.getInt("notified_target", 0) else 0
+
+    fun setNotifiedTarget(sessionId: Long, target: Int) =
+        sp.edit().putLong("notified_session", sessionId).putInt("notified_target", target).apply()
 
     /** Alarm temperatury w °C (0 = wyłączony). */
     var tempAlarmC: Int

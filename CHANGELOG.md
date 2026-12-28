@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 - "Charging slowed down because of temperature" is now "Charging may have slowed down because of temperature". The details say that using the phone or the phone's charging profile can look the same.
 - The power tile on the Charging screen is called "Power into the battery". It is computed from the battery current and voltage, which is not the power the charger declares.
+- "Delete this session" and "Stop" (an app) now ask for confirmation.
 - The capacity note says "of the capacity reported by the system" instead of "of design", because the reference value comes from `batterystats`.
 
 ### Fixed
@@ -37,6 +38,10 @@ Found in a second review of the whole app.
 - The charging monitor and the floating overlay could crash when the system restarted them in the background without allowing a foreground service. The monitor now shows the "Tap to start the monitor" notification instead.
 - Actions with Shizuku: undoing "Restrict in background" failed for apps excluded from battery optimization, and the entry stayed in the log. This also fixes entries saved by earlier versions.
 - Actions: two changes made in the same millisecond ("Apply" in the repair plan) shared one log entry id, so undoing one removed both.
+- Live: the drain rate stayed "–" until the Charging screen was opened, because only that screen loaded the measured capacity.
+- Live: right after unplugging, the drain rate could be negative, and after returning to the app it included old readings. It now uses only readings from the last 30 seconds in the same power state.
+- Charging: a session interrupted by the system stayed "in progress" and could not be deleted. It is now closed at its last sample.
+- Charging: the charge level alert could repeat in the same session after the system restarted the app.
 
 ## [1.4.2] - 2026-12-15
 

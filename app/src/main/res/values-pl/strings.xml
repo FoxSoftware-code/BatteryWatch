@@ -205,6 +205,7 @@
     <string name="confirm_shell">Polecenie: %1$s\n(bez Shizuku zostaną otwarte ustawienia)</string>
     <string name="confirm_open_settings">Otworzę odpowiedni ekran ustawień.</string>
     <string name="confirm_restrict">Aplikacja %1$s nie będzie mogła działać w tle (powiadomienia push mogą przychodzić z opóźnieniem). Z Shizuku można to cofnąć w zakładce Akcje; bez Shizuku otworzę ustawienia aplikacji.</string>
+    <string name="confirm_stop">Wymusić zatrzymanie %1$s? Aplikacja nie będzie działać ani pokazywać powiadomień, dopóki jej nie otworzysz.</string>
     <string name="confirm_run">Wykonaj</string>
     <string name="live_reading">Odczyt…</string>
     <string name="live_battery">Bateria</string>
@@ -272,6 +273,7 @@
     <string name="ch_history">Historia ładowań (30 dni)</string>
     <string name="ch_show_latest">Pokaż najnowszą</string>
     <string name="ch_delete_session">Usuń tę sesję</string>
+    <string name="ch_delete_confirm">Usunąć tę sesję razem z próbkami? Nie da się tego cofnąć.</string>
     <string name="ch_monitor_active">Monitorowanie aktywne</string>
     <string name="ch_monitor_active_since">Monitorowanie aktywne od %1$s</string>
     <string name="ch_plugged_monitor_off">Podłączono (%1$s) – monitor wyłączony</string>

@@ -265,13 +265,25 @@ fun ConfirmDialog(action: FixAction?, onConfirm: (FixAction) -> Unit, onDismiss:
         is FixAction.OpenSettings -> stringResource(R.string.confirm_open_settings)
         is FixAction.RestrictApp -> stringResource(R.string.confirm_restrict, action.packageName)
     }
+    ConfirmDialog(action.label.asString(), details, onConfirm = { onConfirm(action) }, onDismiss = onDismiss)
+}
+
+@Composable
+fun ConfirmDialog(title: String, text: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(action.label.asString()) },
-        text = { Text(details) },
-        confirmButton = { TextButton(onClick = { onConfirm(action) }) { Text(stringResource(R.string.confirm_run)) } },
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.confirm_run)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+/** Potwierdzenie „Zatrzymaj” dla pakietu [pkg]; null = okno zamknięte. */
+@Composable
+fun ConfirmStopDialog(pkg: String?, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+    if (pkg == null) return
+    ConfirmDialog(stringResource(R.string.stop), stringResource(R.string.confirm_stop, pkg), { onConfirm(pkg) }, onDismiss)
 }
 
 /** Przycisk „Eksportuj CSV”: systemowe okno zapisu pliku (bez uprawnień do pamięci), potem [onPick]. */
