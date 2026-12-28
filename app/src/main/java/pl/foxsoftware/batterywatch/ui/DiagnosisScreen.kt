@@ -188,6 +188,7 @@ fun DiagnosisScreen(vm: MainViewModel, onAction: (FixAction) -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    if (!searching && shown.isEmpty()) Text(stringResource(R.string.no_data), style = MaterialTheme.typography.bodySmall)
                     shown.forEach { a ->
                         val off = a.topScreenOffComponent()?.let { " · " + stringResource(R.string.diag_app_top_off, it) } ?: ""
                         Column(Modifier.clickable { expandedUid = if (expandedUid == a.uid) null else a.uid }) {
