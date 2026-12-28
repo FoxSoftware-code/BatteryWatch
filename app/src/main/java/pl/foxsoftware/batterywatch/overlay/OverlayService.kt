@@ -142,10 +142,16 @@ class OverlayService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Najpierw startForeground: usługa uruchomiona przez startForegroundService musi to zrobić zawsze
         val n = buildNotification()
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } else {
-            startForeground(NOTIF_ID, n)
+        // Po zabiciu procesu system wznawia usługę (START_STICKY) z tła, a wtedy może odmówić pierwszego planu
+        try {
+            if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else {
+                startForeground(NOTIF_ID, n)
+            }
+        } catch (_: ForegroundServiceStartNotAllowedException) {
+            stopSelf()
+            return START_NOT_STICKY
         }
         if (intent?.action == ACTION_STOP || !prefs.enabled || !Settings.canDrawOverlays(this)) {
             if (intent?.action == ACTION_STOP) prefs.enabled = false

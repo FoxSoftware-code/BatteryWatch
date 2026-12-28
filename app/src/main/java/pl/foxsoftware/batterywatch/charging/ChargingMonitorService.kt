@@ -82,10 +82,17 @@ class ChargingMonitorService : Service() {
             return START_NOT_STICKY
         }
         val n = buildNotification(getString(R.string.notif_starting), null)
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } else {
-            startForeground(NOTIF_ID, n)
+        // Po zabiciu procesu system wznawia usługę (START_STICKY) z tła, a wtedy może odmówić pierwszego planu
+        try {
+            if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else {
+                startForeground(NOTIF_ID, n)
+            }
+        } catch (_: ForegroundServiceStartNotAllowedException) {
+            if (reader.charger().connected) ChargingTrigger.onStartBlocked(this) else ChargingTrigger.arm(this)
+            stopSelf()
+            return START_NOT_STICKY
         }
         val startLoop = synchronized(this) {
             // Ponowny start tej samej instancji po finish() (zanim system ją zniszczył): nowa sesja.

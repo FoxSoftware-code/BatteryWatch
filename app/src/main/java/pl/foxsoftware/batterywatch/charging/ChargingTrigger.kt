@@ -41,32 +41,9 @@ class ChargingTrigger(context: Context, params: WorkerParameters) : CoroutineWor
             return Result.success()
         }
         if (!ChargingMonitorService.start(ctx)) {
-            prefs.lastAutoStartFailedAt = System.currentTimeMillis()
-            notifyTapToStart(ctx)
-            // Zadanie się kończy; bez tego wyzwalacz wróciłby dopiero z HistoryWorkerem (≥15 min)
-            armAfterUnplug(ctx)
+            onStartBlocked(ctx)
         }
         return Result.success()
-    }
-
-    private fun notifyTapToStart(ctx: Context) {
-        ChargingMonitorService.createChannels(ctx)
-        if (!ChargingMonitorService.canAlert(ctx)) return
-        val intent = Intent(ctx, MainActivity::class.java)
-            .putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_CHARGING)
-            .putExtra(MainActivity.EXTRA_START_CHARGING_MONITOR, true)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val pi = PendingIntent.getActivity(ctx, 3, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        ctx.getSystemService(NotificationManager::class.java).notify(
-            103,
-            Notification.Builder(ctx, ChargingMonitorService.CHANNEL_ALERTS)
-                .setSmallIcon(android.R.drawable.ic_lock_idle_charging)
-                .setContentTitle(ctx.getString(R.string.notif_tap_title))
-                .setContentText(ctx.getString(R.string.notif_tap_text))
-                .setAutoCancel(true)
-                .setContentIntent(pi)
-                .build(),
-        )
     }
 
     companion object {
@@ -85,6 +62,34 @@ class ChargingTrigger(context: Context, params: WorkerParameters) : CoroutineWor
 
         fun disarm(context: Context) {
             WorkManager.getInstance(context).cancelUniqueWork(NAME)
+        }
+
+        /** System nie pozwolił uruchomić usługi z tła: powiadomienie do dotknięcia i nowa próba po odłączeniu. */
+        fun onStartBlocked(context: Context) {
+            ChargingPrefs(context).lastAutoStartFailedAt = System.currentTimeMillis()
+            notifyTapToStart(context)
+            // Bez tego wyzwalacz wróciłby dopiero z HistoryWorkerem (≥15 min)
+            armAfterUnplug(context)
+        }
+
+        private fun notifyTapToStart(ctx: Context) {
+            ChargingMonitorService.createChannels(ctx)
+            if (!ChargingMonitorService.canAlert(ctx)) return
+            val intent = Intent(ctx, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_CHARGING)
+                .putExtra(MainActivity.EXTRA_START_CHARGING_MONITOR, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            val pi = PendingIntent.getActivity(ctx, 3, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            ctx.getSystemService(NotificationManager::class.java).notify(
+                103,
+                Notification.Builder(ctx, ChargingMonitorService.CHANNEL_ALERTS)
+                    .setSmallIcon(android.R.drawable.ic_lock_idle_charging)
+                    .setContentTitle(ctx.getString(R.string.notif_tap_title))
+                    .setContentText(ctx.getString(R.string.notif_tap_text))
+                    .setAutoCancel(true)
+                    .setContentIntent(pi)
+                    .build(),
+            )
         }
 
         private var unplugReceiver: BroadcastReceiver? = null

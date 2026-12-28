@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -311,24 +312,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Komunikat z [block] albo opis błędu. Shizuku może paść w trakcie polecenia, a wyjątek zamknąłby aplikację. */
+    private suspend fun attempt(block: suspend () -> String): String = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        str(R.string.msg_error, e.message ?: e.javaClass.simpleName)
+    }
+
     fun run(action: FixAction) = viewModelScope.launch {
-        _message.value = try {
-            executor.execute(action)
-        } catch (e: Exception) {
-            str(R.string.msg_error, e.message.orEmpty())
-        }
+        _message.value = attempt { executor.execute(action) }
         refreshStatus()
     }
 
     /** Kilka zmian ustawień z planu naprawy po kolei; jeden komunikat na koniec. */
     fun runAll(actions: List<FixAction>) = viewModelScope.launch {
-        val messages = actions.map { a ->
-            try {
-                executor.execute(a)
-            } catch (e: Exception) {
-                str(R.string.msg_error, e.message.orEmpty())
-            }
-        }
+        val messages = actions.map { a -> attempt { executor.execute(a) } }
         _message.value = messages.distinct().joinToString("\n")
         refreshStatus()
     }
@@ -339,12 +339,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun forceStop(pkg: String) = viewModelScope.launch {
-        _message.value = executor.forceStop(pkg)
+        _message.value = attempt { executor.forceStop(pkg) }
         refreshStopped()
     }
 
     fun undo(a: AppliedAction) = viewModelScope.launch {
-        _message.value = executor.undo(a)
+        _message.value = attempt { executor.undo(a) }
         refreshStatus()
     }
 

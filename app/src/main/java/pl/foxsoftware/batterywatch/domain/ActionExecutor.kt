@@ -93,7 +93,9 @@ class ActionExecutor(private val context: Context) {
             openAppBattery(pkg)
             return str(R.string.msg_restrict_no_shizuku)
         }
-        val oldBucket = ShizukuShell.run("am get-standby-bucket $pkg").output.trim().toIntOrNull() ?: 10
+        val oldBucket = ActionLog.settableBucket(
+            ShizukuShell.run("am get-standby-bucket $pkg").output.trim().toIntOrNull() ?: ActionLog.MIN_SETTABLE_BUCKET,
+        )
         val oldOp = Regex("""RUN_ANY_IN_BACKGROUND: (\w+)""")
             .find(ShizukuShell.run("cmd appops get $pkg RUN_ANY_IN_BACKGROUND").output)?.groupValues?.get(1) ?: "allow"
         // Dwa kroki osobno: gdy drugi się nie uda, pierwszy cofamy, żeby nie została niezapisana w dzienniku zmiana
@@ -144,7 +146,7 @@ class ActionExecutor(private val context: Context) {
                 }
                 "shell" -> {
                     if (!ShizukuShell.hasPermission()) return str(R.string.msg_undo_needs_shizuku)
-                    val r = ShizukuShell.run(a.undoValue)
+                    val r = ShizukuShell.run(ActionLog.fixUndoCommand(a.undoValue))
                     if (r.ok) str(R.string.msg_undone, a.description) else return error(r.output)
                 }
                 else -> return str(R.string.msg_unknown_action)
@@ -171,7 +173,7 @@ class ActionExecutor(private val context: Context) {
         // Przy powtórzeniu tej samej zmiany zachowujemy pierwotną wartość do cofnięcia
         val existing = history()
         if (existing.any { it.kind == kind && it.key == key }) return
-        save(existing + AppliedAction(System.currentTimeMillis(), description, kind, key, undoValue))
+        save(existing + AppliedAction(ActionLog.nextId(existing.map { it.id }, System.currentTimeMillis()), description, kind, key, undoValue))
     }
 
     private fun save(list: List<AppliedAction>) {

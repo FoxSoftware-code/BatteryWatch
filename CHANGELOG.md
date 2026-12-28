@@ -33,6 +33,10 @@ Found in a second review of the whole app.
 - History: intervals longer than 2 hours were left out of the drain rates, although Doze often delays sampling by 2–2.7 h at night, so the calmest hours were missing. The limit is now 3 hours, the same as on the chart.
 - History: without usage access, the screen state at the moment of sampling was taken for the whole interval, so most of it counted as screen off. The screen state is now unknown (empty in the CSV) and left out of the screen on/off rates.
 - History: the screen reloads after returning to the app.
+- Actions: the app could crash when Shizuku stopped working during "Stop" or "Undo". It now shows an error.
+- The charging monitor and the floating overlay could crash when the system restarted them in the background without allowing a foreground service. The monitor now shows the "Tap to start the monitor" notification instead.
+- Actions with Shizuku: undoing "Restrict in background" failed for apps excluded from battery optimization, and the entry stayed in the log. This also fixes entries saved by earlier versions.
+- Actions: two changes made in the same millisecond ("Apply" in the repair plan) shared one log entry id, so undoing one removed both.
 
 ## [1.4.2] - 2026-12-15
 
