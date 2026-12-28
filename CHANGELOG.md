@@ -28,6 +28,12 @@ Found in an external code audit of version 1.3.2.
 - Actions with Shizuku: "Restrict in background" runs two commands. When the second one failed, the first one stayed applied with no entry in the log. The first one is now reverted. If reverting fails too, it is logged so it can be undone.
 - Release workflow: stops when the release signing key is missing, instead of publishing an APK signed with the debug key. CI also runs lint and builds the release variant.
 
+Found in a second review of the whole app.
+- History: a phone kept on the charger by battery protection (e.g. held at 80%) was saved as running on battery with no drain, which lowered the %/h and inflated the number of charges. Being plugged in now counts as charging. Samples saved before this version are not corrected.
+- History: intervals longer than 2 hours were left out of the drain rates, although Doze often delays sampling by 2–2.7 h at night, so the calmest hours were missing. The limit is now 3 hours, the same as on the chart.
+- History: without usage access, the screen state at the moment of sampling was taken for the whole interval, so most of it counted as screen off. The screen state is now unknown (empty in the CSV) and left out of the screen on/off rates.
+- History: the screen reloads after returning to the app.
+
 ## [1.4.2] - 2026-12-15
 
 ### Added

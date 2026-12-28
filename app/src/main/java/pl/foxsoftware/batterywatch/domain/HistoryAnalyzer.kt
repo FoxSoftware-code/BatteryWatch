@@ -58,7 +58,7 @@ object HistoryAnalyzer {
         val bucketMs = if (samples.size <= maxPoints || span <= 0) 0L else span / maxPoints + 1
         return segments.map { seg ->
             if (bucketMs == 0L) {
-                seg.mapNotNull { s -> value(s)?.let { TimePoint(s.timestamp, it, s.screenOnFraction.toFloat()) } }
+                seg.mapNotNull { s -> value(s)?.let { TimePoint(s.timestamp, it, (s.screenOnFraction ?: 0.0).toFloat()) } }
             } else {
                 val start = seg.first().timestamp
                 seg.groupBy { (it.timestamp - start) / bucketMs }.values.mapNotNull { b ->
@@ -67,7 +67,7 @@ object HistoryAnalyzer {
                     TimePoint(
                         t = b.map { it.timestamp }.average().toLong(),
                         value = values.average().toFloat(),
-                        shade = b.map { it.screenOnFraction }.average().toFloat(),
+                        shade = b.mapNotNull { it.screenOnFraction }.ifEmpty { listOf(0.0) }.average().toFloat(),
                     )
                 }
             }
@@ -90,7 +90,7 @@ object HistoryAnalyzer {
                 if (ms > GAP_MS) continue
                 val h = ms / 3_600_000.0
                 coverageH += h
-                screenOnH += b.screenOnFraction * h
+                screenOnH += (b.screenOnFraction ?: 0.0) * h
             }
             val daySamples = (pairs.map { it.first } + pairs.last().second)
             DaySummary(

@@ -1,17 +1,21 @@
 package pl.foxsoftware.batterywatch.data
 
+import android.app.AppOpsManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.ContentValues
 import android.content.Context
+import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import android.os.Process
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import pl.foxsoftware.batterywatch.charging.ChargingTrigger
+import pl.foxsoftware.batterywatch.domain.HistoryAnalyzer
 import java.util.concurrent.TimeUnit
 
 data class Sample(
@@ -21,9 +25,10 @@ data class Sample(
     val dischargeMa: Int?,
     /** null = brak odczytu temperatury. */
     val temperatureC: Double?,
+    /** Podłączony do zasilania, także gdy ochrona baterii wstrzymała ładowanie (np. na 80%). */
     val charging: Boolean,
-    /** Udział czasu z włączonym ekranem od poprzedniej próbki (0..1). */
-    val screenOnFraction: Double,
+    /** Udział czasu z włączonym ekranem od poprzedniej próbki (0..1); null = nieznany (brak dostępu do statystyk użycia). */
+    val screenOnFraction: Double?,
 )
 
 data class HistoryStats(
@@ -79,24 +84,29 @@ class HistoryDb(context: Context) : SQLiteOpenHelper(context, "history.db", null
         dischargeMa = if (c.isNull(2)) null else c.getInt(2),
         temperatureC = if (c.isNull(3)) null else c.getDouble(3),
         charging = c.getInt(4) == 1,
-        screenOnFraction = c.getDouble(5),
+        screenOnFraction = if (c.isNull(5)) null else c.getDouble(5),
     )
 
     companion object {
         /** Jak długo trzymamy próbki (co ~15 min, ok. 2900 wierszy na 30 dni). */
         const val RETENTION_DAYS = 30
 
-        /** Tempo rozładowania osobno dla przedziałów z ekranem prawie stale zgaszonym / włączonym. */
+        /**
+         * Tempo rozładowania osobno dla przedziałów z ekranem prawie stale zgaszonym / włączonym. Granica przerwy
+         * jak w [HistoryAnalyzer.GAP_MS]: krótsza wyrzucałaby noce, bo Doze odkłada wtedy pomiar o 2–2,7 h.
+         */
         fun stats(samples: List<Sample>): HistoryStats {
             var offDrop = 0.0; var offH = 0.0; var onDrop = 0.0; var onH = 0.0
             for ((a, b) in samples.zipWithNext()) {
-                val h = (b.timestamp - a.timestamp) / 3_600_000.0
-                if (a.charging || b.charging || h <= 0 || h > 2) continue
+                val ms = b.timestamp - a.timestamp
+                if (a.charging || b.charging || ms <= 0 || ms > HistoryAnalyzer.GAP_MS) continue
+                val screenOn = b.screenOnFraction ?: continue
+                val h = ms / 3_600_000.0
                 val drop = (a.levelPct - b.levelPct).toDouble()
                 if (drop < 0) continue
                 when {
-                    b.screenOnFraction < 0.05 -> { offDrop += drop; offH += h }
-                    b.screenOnFraction > 0.8 -> { onDrop += drop; onH += h }
+                    screenOn < 0.05 -> { offDrop += drop; offH += h }
+                    screenOn > 0.8 -> { onDrop += drop; onH += h }
                 }
             }
             return HistoryStats(
@@ -123,12 +133,12 @@ class HistoryWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                 levelPct = live.levelPct,
                 dischargeMa = live.dischargeMa,
                 temperatureC = live.temperatureC,
-                charging = live.charging,
+                charging = live.onPower,
                 screenOnFraction = screenOnFraction(applicationContext, from, live.timestamp, live.screenOn),
             ),
         )
         // Wyzwalacz monitora ładowania uzbrajamy tylko przy odłączonej ładowarce, inaczej odpalałby co 15 min
-        if (!live.charging && live.plugged == null) {
+        if (!live.onPower) {
             ChargingPrefs(applicationContext).suppressedUntilUnplug = false
             ChargingTrigger.arm(applicationContext)
         }
@@ -145,14 +155,18 @@ class HistoryWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             )
         }
 
-        /** Na podstawie zdarzeń SCREEN_INTERACTIVE/NON_INTERACTIVE z UsageStats. */
-        fun screenOnFraction(context: Context, from: Long, to: Long, screenOnNow: Boolean): Double {
+        /**
+         * Na podstawie zdarzeń SCREEN_INTERACTIVE/NON_INTERACTIVE z UsageStats. Bez dostępu system zwraca pustą listę,
+         * a nie wyjątek, co wyglądałoby jak brak zmian: dlatego uprawnienie sprawdzamy sami i zwracamy null.
+         */
+        fun screenOnFraction(context: Context, from: Long, to: Long, screenOnNow: Boolean): Double? {
+            if (!canReadUsage(context)) return null
             if (to <= from) return if (screenOnNow) 1.0 else 0.0
             val usm = context.getSystemService(UsageStatsManager::class.java)
             val events = try {
                 usm.queryEvents(from, to)
             } catch (_: SecurityException) {
-                return if (screenOnNow) 1.0 else 0.0
+                return null
             }
             val changes = mutableListOf<Pair<Long, Boolean>>()
             val e = UsageEvents.Event()
@@ -174,6 +188,16 @@ class HistoryWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             }
             if (state) onMs += to - t
             return onMs.toDouble() / (to - from)
+        }
+
+        /** Do statystyk użycia wystarcza appop; w trybie domyślnym decyduje uprawnienie. */
+        private fun canReadUsage(context: Context): Boolean {
+            val mode = context.getSystemService(AppOpsManager::class.java)
+                .unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
+            return mode == AppOpsManager.MODE_ALLOWED || (
+                mode == AppOpsManager.MODE_DEFAULT &&
+                    context.checkSelfPermission(android.Manifest.permission.PACKAGE_USAGE_STATS) == PackageManager.PERMISSION_GRANTED
+                )
         }
     }
 }

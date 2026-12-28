@@ -3,8 +3,12 @@ package pl.foxsoftware.batterywatch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import pl.foxsoftware.batterywatch.data.HistoryDb
+import pl.foxsoftware.batterywatch.data.LiveBattery
+import pl.foxsoftware.batterywatch.data.Plug
 import pl.foxsoftware.batterywatch.data.Sample
 import pl.foxsoftware.batterywatch.domain.HistoryAnalyzer
 import java.time.LocalDate
@@ -19,11 +23,11 @@ class HistoryAnalyzerTest {
     private fun at(day: Int, hour: Int, minute: Int = 0) =
         ZonedDateTime.of(2026, 11, day, hour, minute, 0, 0, zone).toInstant().toEpochMilli()
 
-    private fun sample(ts: Long, level: Int, charging: Boolean = false, screen: Double = 0.0, temp: Double = 30.0) =
+    private fun sample(ts: Long, level: Int, charging: Boolean = false, screen: Double? = 0.0, temp: Double = 30.0) =
         Sample(ts, level, 200, temp, charging, screen)
 
     /** Próbki co 15 min od [start] przez [count] kroków, poziom spada o 1 co 4 próbki. */
-    private fun steady(start: Long, count: Int, startLevel: Int = 100, screen: Double = 0.0) =
+    private fun steady(start: Long, count: Int, startLevel: Int = 100, screen: Double? = 0.0) =
         List(count) { i -> sample(start + i * 15 * min, startLevel - i / 4, screen = screen) }
 
     @Test
@@ -92,6 +96,37 @@ class HistoryAnalyzerTest {
         assertEquals(5.75, day.screenOnHours, 0.01) // co 4. przedział 15 min z ekranem
         assertEquals(39.0, day.maxTempC!!, 0.01)
         assertNotNull(day.screenOffPctPerHour)
+    }
+
+    @Test
+    fun statsKeepDozeGapsButNotLongOnes() {
+        // 2,5 h w Doze: -1%, potem 4 h bez próbek (telefon wyłączony): nie liczy się
+        val s = listOf(
+            sample(at(6, 0), 80), sample(at(6, 2, 30), 79), sample(at(6, 6, 30), 60),
+        )
+        val stats = HistoryDb.stats(s)
+        assertEquals(2.5, stats.screenOffHours, 0.001)
+        assertEquals(0.4, stats.screenOffPctPerHour!!, 0.001)
+    }
+
+    @Test
+    fun unknownScreenStateIsNotCountedAsScreenOff() {
+        val s = steady(at(7, 8), 9, screen = null)
+        val stats = HistoryDb.stats(s)
+        assertEquals(0.0, stats.screenOffHours, 0.0)
+        assertNull(stats.screenOffPctPerHour)
+        val day = HistoryAnalyzer.daily(s, zone).single()
+        assertEquals(2, day.dropPct)
+        assertEquals(0.0, day.screenOnHours, 0.0)
+        assertTrue(HistoryAnalyzer.series(s) { it.levelPct.toFloat() }.flatten().all { it.shade == 0f })
+    }
+
+    @Test
+    fun pluggedButNotChargingIsOnPower() {
+        fun live(charging: Boolean, plugged: String?) = LiveBattery(0, 80, 0, 4000, 30.0, charging, plugged, null, false)
+        assertTrue("ochrona baterii wstrzymała ładowanie", live(false, Plug.AC).onPower)
+        assertTrue(live(true, Plug.AC).onPower)
+        assertFalse(live(false, null).onPower)
     }
 
     @Test

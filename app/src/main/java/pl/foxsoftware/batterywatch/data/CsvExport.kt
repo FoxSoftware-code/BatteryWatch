@@ -20,7 +20,7 @@ object CsvExport {
         samples.map {
             listOf(
                 time(it.timestamp, zone), it.timestamp, it.levelPct, it.dischargeMa,
-                it.temperatureC?.let { t -> num(t, 1) }, bool(it.charging), num(it.screenOnFraction, 3),
+                it.temperatureC?.let { t -> num(t, 1) }, bool(it.charging), it.screenOnFraction?.let { f -> num(f, 3) },
             )
         },
     )

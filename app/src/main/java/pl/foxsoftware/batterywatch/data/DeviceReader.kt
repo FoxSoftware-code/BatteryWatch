@@ -40,6 +40,12 @@ data class LiveBattery(
     val screenOn: Boolean,
 ) {
     val powerMw: Double? get() = dischargeMa?.let { it * voltageMv / 1000.0 }
+
+    /**
+     * Podłączony do zasilania. Sam status nie wystarcza: na ładowarce z ochroną baterii (np. limit 80%)
+     * bywa NOT_CHARGING, a to nie praca na baterii.
+     */
+    val onPower: Boolean get() = charging || plugged != null
 }
 
 data class PermissionStatus(

@@ -34,6 +34,8 @@ class CsvExportTest {
             val rows = lines(CsvExport.history(listOf(Sample(ts, 87, 240, 31.25, false, 0.5)), zone))
             assertEquals("time,timestamp_ms,level_pct,discharge_ma,temperature_c,charging,screen_on_fraction", rows[0])
             assertEquals("2026-12-16 14:30:00,$ts,87,240,31.3,0,0.500", rows[1])
+            val unknown = lines(CsvExport.history(listOf(Sample(ts, 87, null, null, true, null)), zone))
+            assertEquals("2026-12-16 14:30:00,$ts,87,,,1,", unknown[1])
         } finally {
             Locale.setDefault(before)
         }

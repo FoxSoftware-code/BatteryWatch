@@ -23,6 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import pl.foxsoftware.batterywatch.R
 import pl.foxsoftware.batterywatch.domain.DaySummary
 import pl.foxsoftware.batterywatch.domain.FindingsEngine
@@ -37,6 +39,8 @@ fun HistoryScreen(vm: MainViewModel) {
     var hours by rememberSaveable { mutableIntStateOf(24) }
     val history by vm.history.collectAsState()
     LaunchedEffect(hours) { vm.loadHistory(hours) }
+    // Po powrocie do aplikacji (np. następnego dnia) zakres i próbki są już inne
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.loadHistory(hours) }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
