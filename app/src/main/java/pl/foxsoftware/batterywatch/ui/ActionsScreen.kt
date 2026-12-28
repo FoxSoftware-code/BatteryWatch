@@ -144,7 +144,9 @@ fun ActionsScreen(vm: MainViewModel, onAction: (FixAction) -> Unit) {
                             name = vm.names.name(a.uid),
                             mah = "%.0f mAh".format(a.onBatteryMah),
                             // Alarmy tylko, gdy są: bez nich linia mieści się w jednym wierszu
-                            sub = if (a.wakeupAlarms > 0) {
+                            sub = if (!a.splitByScreen) {
+                                stringResource(R.string.app_sub_no_split, fmt(a.backgroundMs), a.wakeupAlarms)
+                            } else if (a.wakeupAlarms > 0) {
                                 stringResource(R.string.act_app_sub, a.onBatteryScreenOffMah, fmt(a.backgroundMs), a.wakeupAlarms)
                             } else {
                                 stringResource(R.string.act_app_sub_no_alarms, a.onBatteryScreenOffMah, fmt(a.backgroundMs))

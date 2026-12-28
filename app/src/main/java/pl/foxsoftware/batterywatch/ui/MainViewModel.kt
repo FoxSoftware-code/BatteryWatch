@@ -176,18 +176,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun str(id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
 
-    fun refreshStatus() {
+    fun refreshStatus() = viewModelScope.launch { loadStatus() }
+
+    /** Poza wątkiem głównym: to kilkadziesiąt, a z raportem kilkaset zapytań do systemu przy każdym powrocie do aplikacji. */
+    private suspend fun loadStatus() {
         OverlayService.sync(getApplication())
-        _permissions.value = reader.permissions()
-        _snapshot.value = reader.snapshot()
-        _shizuku.value = ShizukuState(ShizukuShell.isRunning(), ShizukuShell.hasPermission())
-        _applied.value = executor.history()
         refreshRestricted()
+        withContext(Dispatchers.Default) {
+            _permissions.value = reader.permissions()
+            _snapshot.value = reader.snapshot()
+            _shizuku.value = ShizukuState(ShizukuShell.isRunning(), ShizukuShell.hasPermission())
+            _applied.value = executor.history()
+        }
         refreshStopped()
     }
 
-    private fun refreshStopped() {
-        val report = _diagnosis.value.report ?: return
+    private suspend fun refreshStopped() = withContext(Dispatchers.Default) {
+        val report = _diagnosis.value.report ?: return@withContext
         _stopped.value = report.apps.mapNotNull { names.packageOf(it.uid) }.filter(names::isStopped).toSet()
     }
 
@@ -353,8 +358,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Po zgodzie Shizuku Diagnoza, która wcześniej padła na braku DUMP, czyta już dane przez Shizuku. */
-    fun onShizukuResult() {
-        refreshStatus()
+    fun onShizukuResult() = viewModelScope.launch {
+        loadStatus()
         if (_shizuku.value.granted && _diagnosis.value.report == null && !_diagnosis.value.loading) analyze()
     }
 
@@ -362,7 +367,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun grantPermissionsViaShizuku() = viewModelScope.launch {
         val app = getApplication<Application>()
         PermissionSetup.grantViaShizuku(app.packageName)
-        refreshStatus()
+        loadStatus()
         // O wyniku decyduje faktyczny stan uprawnień, nie kody wyjścia poleceń (pm grant bywa niekonsekwentny)
         val missing = _permissions.value.missingAdb()
         _message.value = if (missing.isEmpty()) {

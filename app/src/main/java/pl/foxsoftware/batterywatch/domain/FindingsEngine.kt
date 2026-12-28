@@ -116,7 +116,8 @@ object FindingsEngine {
                             R.string.finding_screen_off_drain_detail,
                             fmt(r.screenOffTimeMs), r.dischargedPctScreenOff, r.screenOffDischargeMah.roundToInt(),
                         ),
-                        if (causes.isEmpty()) txt(R.string.finding_screen_off_no_app_causes) else joinTxt(
+                        if (r.apps.any { !it.splitByScreen }) txt(R.string.finding_screen_off_no_split)
+                        else if (causes.isEmpty()) txt(R.string.finding_screen_off_no_app_causes) else joinTxt(
                             txt(
                                 R.string.finding_screen_off_causes,
                                 Txt.Join(

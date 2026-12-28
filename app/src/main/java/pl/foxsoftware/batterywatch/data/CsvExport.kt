@@ -52,8 +52,11 @@ object CsvExport {
         apps.sortedByDescending { it.onBatteryMah }.map {
             listOf(
                 it.uid, name(it.uid), packageOf(it.uid),
-                num(it.onBatteryMah, 2), num(it.onBatteryScreenOnMah, 2), num(it.onBatteryScreenOffMah, 2),
-                num(it.chargingMah, 2), num(it.totalMah, 2),
+                num(it.onBatteryMah, 2),
+                // Puste, gdy system nie dzieli zużycia: zero znaczyłoby „nic nie zużyła”
+                num(it.onBatteryScreenOnMah, 2).takeIf { _ -> it.splitByScreen },
+                num(it.onBatteryScreenOffMah, 2).takeIf { _ -> it.splitByScreen },
+                num(it.chargingMah, 2).takeIf { _ -> it.splitByScreen }, num(it.totalMah, 2),
                 it.topMs, it.fgServiceMs, it.backgroundMs, it.cachedMs, it.wakeupAlarms,
                 it.cpuUserMs, it.cpuSystemMs, it.wifiRxBytes, it.mobileRxBytes,
             )

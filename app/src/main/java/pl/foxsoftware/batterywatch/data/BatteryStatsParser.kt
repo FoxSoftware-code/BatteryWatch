@@ -27,8 +27,13 @@ data class AppUsage(
     val cpuSystemMs: Long = 0,
     val wifiRxBytes: Long = 0,
     val mobileRxBytes: Long = 0,
+    /**
+     * Czy zrzut dzieli zużycie na ekran włączony/zgaszony i ładowanie (Android 16). Bez podziału (Android 14)
+     * te pola są zerowe, a znane jest tylko [totalMah], liczone przez system na baterii.
+     */
+    val splitByScreen: Boolean = true,
 ) {
-    val onBatteryMah get() = onBatteryScreenOnMah + onBatteryScreenOffMah
+    val onBatteryMah get() = if (splitByScreen) onBatteryScreenOnMah + onBatteryScreenOffMah else totalMah
 }
 
 data class TimedEntry(val owner: String?, val name: String, val durationMs: Long, val count: Int)
@@ -242,8 +247,9 @@ object BatteryStatsParser {
     }
 
     private val stateHeader = Regex("""^\s+\((on battery|not on battery), (screen on|screen off/doze)\)\s*(.*)$""")
-    private val globalComponent = Regex("""^\s+(\w+): ([\d.]+) apps: [\d.]+(?: duration: (.+))?$""")
-    private val uidHeader = Regex("""^  UID (\S+): ([\d.]+)""")
+    private val globalComponent = Regex("""^\s+(\w+): ([\d.]+)(?: \[[^]]*])? apps: [\d.]+(?: duration: (.+))?\s*$""")
+    /** Android 16: "  UID u0a1: 5.0 …" i podział w kolejnych liniach; Android 14: "    UID u0a1: 5.0 ( cpu=… )" w jednej. */
+    private val uidHeader = Regex("""^\s+UID (\S+): ([\d.]+)""")
     private val componentToken = Regex("""(\w+)=([\d.]+)(?: \(([^)]*)\))?""")
 
     private fun parseEstimatedPower(lines: List<String>): Pair<Map<String, Map<String, PowerComponent>>, List<AppUsage>> {
@@ -256,7 +262,7 @@ object BatteryStatsParser {
         var i = idx + 1
 
         // Blok "Global"
-        while (i < lines.size && !lines[i].startsWith("  UID ")) {
+        while (i < lines.size && !uidHeader.containsMatchIn(lines[i])) {
             val l = lines[i]
             if (l.isBlank()) break
             val sh = stateHeader.find(l)
@@ -297,9 +303,11 @@ object BatteryStatsParser {
                 onBatteryScreenOffMah = sum(BatteryStatsReport.STATE_BATTERY_SCREEN_OFF),
                 chargingMah = sum(BatteryStatsReport.STATE_CHARGING_SCREEN_ON) + sum(BatteryStatsReport.STATE_CHARGING_SCREEN_OFF),
                 screenOffComponents = perState[BatteryStatsReport.STATE_BATTERY_SCREEN_OFF] ?: emptyMap(),
+                splitByScreen = perState.isNotEmpty(),
             )
         }
-        return global to apps
+        val split = apps.any { it.splitByScreen }
+        return global to apps.map { it.copy(splitByScreen = split) }
     }
 
     /** "cpu=5.68 cpu:bg=0.612 flashlight=137 (46m 57s 934ms)" -> tylko składowe główne (bez ":"). */

@@ -42,6 +42,8 @@ Found in a second review of the whole app.
 - Live: right after unplugging, the drain rate could be negative, and after returning to the app it included old readings. It now uses only readings from the last 30 seconds in the same power state.
 - Charging: a session interrupted by the system stayed "in progress" and could not be deleted. It is now closed at its last sample.
 - Charging: the charge level alert could repeat in the same session after the system restarted the app.
+- Diagnosis on Android 14: the app list was empty, because that version writes app usage in `batterystats` differently than Android 16. Apps now show their total use on battery. Android 14 gives no split into screen on and off, so the app says so instead of showing zeros, and "background use" findings are not created there.
+- Returning to the app is smoother: system state is no longer read on the main thread. The history and charging databases are now closed after use.
 
 ## [1.4.2] - 2026-12-15
 

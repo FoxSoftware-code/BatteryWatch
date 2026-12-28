@@ -130,6 +130,7 @@
     <string name="finding_screen_off_after">Bez nich byłoby ok. %1$.1f%%/h. Plan: ogranicz je w tle (przyciski poniżej), używaj telefonu normalnie przez dzień i uruchom analizę ponownie.</string>
     <string name="finding_screen_off_rest">Resztę zużywa system i sprzęt: sprawdź poniżej wnioski o modemie, Wi-Fi i wybudzeniach.</string>
     <string name="finding_screen_off_no_app_causes">Aplikacje nie tłumaczą tego zużycia: sprawdź poniżej wnioski o modemie, Wi-Fi i wybudzeniach.</string>
+    <string name="finding_screen_off_no_split">Ta wersja Androida nie podaje zużycia aplikacji osobno dla zgaszonego ekranu, więc nie widać, które je powodują: sprawdź wnioski poniżej.</string>
     <string name="cause_flashlight">Latarka</string>
     <string name="finding_gps_title">%1$s: GPS przez %2$s przy zgaszonym ekranie</string>
     <string name="finding_gps_detail">%1$d mAh. Plan: jeśli aplikacja nie potrzebuje lokalizacji w tle (nawigacja, trening), otwórz jej uprawnienia i ustaw Lokalizację na „Zezwalaj tylko podczas używania aplikacji”. Zostaw, jeśli to było nagrywanie trasy.</string>
@@ -318,6 +319,8 @@
     <string name="diag_of_screen_off">z %1$s zgaszenia</string>
     <string name="diag_apps">Aplikacje na baterii (mAh, estymata systemu)</string>
     <string name="diag_app_sub">ekran wł. %1$.0f · zgaszony %2$.0f · w tle %3$s</string>
+    <string name="app_sub_no_split">w tle %1$s · alarmy %2$d</string>
+    <string name="diag_no_split">Na tej wersji Androida system podaje tylko łączne zużycie aplikacji, bez podziału na ekran włączony i zgaszony.</string>
     <string name="diag_app_top_off">zgaszony: najwięcej %1$s</string>
     <string name="diag_app_wakelocks">Wakelocki aplikacji (trzymanie CPU)</string>
     <string name="diag_kernel_wakelocks">Wakelocki jądra</string>

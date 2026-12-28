@@ -130,6 +130,7 @@
     <string name="finding_screen_off_after">Without them it would be about %1$.1f%%/h. Plan: restrict them in the background (buttons below), use the phone normally for a day and run the analysis again.</string>
     <string name="finding_screen_off_rest">The rest is used by the system and hardware: see the modem, Wi-Fi and wakeup findings below.</string>
     <string name="finding_screen_off_no_app_causes">Apps don\'t explain this drain: check the findings about the modem, Wi-Fi and wakeups below.</string>
+    <string name="finding_screen_off_no_split">This Android version doesn\'t report app use separately for screen on and off, so it can\'t show which apps cause it: check the findings below.</string>
     <string name="cause_flashlight">Flashlight</string>
     <string name="finding_gps_title">%1$s used GPS for %2$s with the screen off</string>
     <string name="finding_gps_detail">%1$d mAh. Plan: if the app doesn\'t need your location in the background (navigation, workout tracking), open its permissions and set Location to \"Allow only while using the app\". Leave it if you were recording a route.</string>
@@ -318,6 +319,8 @@
     <string name="diag_of_screen_off">of %1$s screen off</string>
     <string name="diag_apps">Apps on battery (mAh, system estimate)</string>
     <string name="diag_app_sub">screen on %1$.0f · off %2$.0f · background %3$s</string>
+    <string name="app_sub_no_split">background %1$s · alarms %2$d</string>
+    <string name="diag_no_split">On this Android version the system gives only each app\'s total, without a split into screen on and screen off.</string>
     <string name="diag_app_top_off">screen off: mostly %1$s</string>
     <string name="diag_app_wakelocks">App wakelocks (holding the CPU)</string>
     <string name="diag_kernel_wakelocks">Kernel wakelocks</string>

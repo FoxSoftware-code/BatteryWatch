@@ -288,6 +288,13 @@ class ChargingMonitorService : Service() {
         unregisterReceiver(unplugReceiver)
         wakeLock?.takeIf { it.isHeld }?.release()
         scope.cancel()
+        // Pod blokadą: pętla w trakcie zapisu kończy go przed zamknięciem bazy, a potem nie zapisze już nic.
+        // Sesja zostaje otwarta: po szybkim restarcie usługa ją podejmie.
+        synchronized(this) {
+            finished = true
+            sessionId = -1
+            db.close()
+        }
         _activeSession.value = null
         super.onDestroy()
     }

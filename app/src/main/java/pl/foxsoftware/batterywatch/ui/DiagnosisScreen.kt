@@ -143,6 +143,13 @@ fun DiagnosisScreen(vm: MainViewModel, onAction: (FixAction) -> Unit) {
 
         item {
             SectionTitle(stringResource(R.string.diag_apps))
+            if (r.apps.any { !it.splitByScreen }) {
+                Text(
+                    stringResource(R.string.diag_no_split),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             ExportCsvButton("apps", vm::exportApps, Modifier.padding(bottom = 8.dp))
         }
         item {
@@ -187,9 +194,13 @@ fun DiagnosisScreen(vm: MainViewModel, onAction: (FixAction) -> Unit) {
                             KeyValueRow(
                                 vm.names.name(a.uid),
                                 "%.0f".format(a.onBatteryMah),
-                                stringResource(
-                                    R.string.diag_app_sub, a.onBatteryScreenOnMah, a.onBatteryScreenOffMah, fmt(a.backgroundMs),
-                                ) + off,
+                                if (a.splitByScreen) {
+                                    stringResource(
+                                        R.string.diag_app_sub, a.onBatteryScreenOnMah, a.onBatteryScreenOffMah, fmt(a.backgroundMs),
+                                    ) + off
+                                } else {
+                                    stringResource(R.string.app_sub_no_split, fmt(a.backgroundMs), a.wakeupAlarms)
+                                },
                             )
                         }
                         if (expandedUid == a.uid) AppDetailCard(vm, r, a, onAction)
@@ -378,9 +389,11 @@ private fun AppDetailCard(vm: MainViewModel, r: BatteryStatsReport, a: AppUsage,
                 stringResource(R.string.app_detail_on_battery), mah(a.onBatteryMah),
                 r.dischargeMah.takeIf { it > 0 }?.let { stringResource(R.string.app_detail_share, a.onBatteryMah / it * 100) },
             )
-            KeyValueRow(stringResource(R.string.screen_on), mah(a.onBatteryScreenOnMah))
-            KeyValueRow(stringResource(R.string.screen_off), mah(a.onBatteryScreenOffMah))
-            KeyValueRow(stringResource(R.string.app_detail_charging), mah(a.chargingMah))
+            if (a.splitByScreen) {
+                KeyValueRow(stringResource(R.string.screen_on), mah(a.onBatteryScreenOnMah))
+                KeyValueRow(stringResource(R.string.screen_off), mah(a.onBatteryScreenOffMah))
+                KeyValueRow(stringResource(R.string.app_detail_charging), mah(a.chargingMah))
+            }
 
             val components = a.screenOffComponents.entries.filter { it.value.mah > 0.1 }.sortedByDescending { it.value.mah }
             if (components.isNotEmpty()) {

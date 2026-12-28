@@ -236,8 +236,10 @@ private fun CpuSinceChargeCard(vm: MainViewModel) {
                     val value = "%.0f mAh".format(a.onBatteryMah) +
                         (capacity?.let { " · %.1f%%".format(a.onBatteryMah / it * 100) } ?: "")
                     val cpuMs = a.cpuUserMs + a.cpuSystemMs
-                    val sub = stringResource(R.string.live_app_battery_sub, a.onBatteryScreenOffMah) +
-                        (if (cpuMs > 0) " · " + stringResource(R.string.live_app_cpu, FindingsEngine.fmt(cpuMs)) else "")
+                    val sub = listOfNotNull(
+                        if (a.splitByScreen) stringResource(R.string.live_app_battery_sub, a.onBatteryScreenOffMah) else null,
+                        if (cpuMs > 0) stringResource(R.string.live_app_cpu, FindingsEngine.fmt(cpuMs)) else null,
+                    ).joinToString(" · ").ifEmpty { null }
                     KeyValueRow(vm.names.name(a.uid), value, sub)
                 }
             }

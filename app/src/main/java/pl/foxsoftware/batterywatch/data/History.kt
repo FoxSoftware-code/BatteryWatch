@@ -123,20 +123,20 @@ class HistoryDb(context: Context) : SQLiteOpenHelper(context, "history.db", null
 class HistoryWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val db = HistoryDb(applicationContext)
         val live = DeviceReader(applicationContext).live()
-        val prev = db.last()
-        val from = prev?.timestamp ?: (live.timestamp - 15 * 60_000)
-        db.insert(
-            Sample(
-                timestamp = live.timestamp,
-                levelPct = live.levelPct,
-                dischargeMa = live.dischargeMa,
-                temperatureC = live.temperatureC,
-                charging = live.onPower,
-                screenOnFraction = screenOnFraction(applicationContext, from, live.timestamp, live.screenOn),
-            ),
-        )
+        HistoryDb(applicationContext).use { db ->
+            val from = db.last()?.timestamp ?: (live.timestamp - 15 * 60_000)
+            db.insert(
+                Sample(
+                    timestamp = live.timestamp,
+                    levelPct = live.levelPct,
+                    dischargeMa = live.dischargeMa,
+                    temperatureC = live.temperatureC,
+                    charging = live.onPower,
+                    screenOnFraction = screenOnFraction(applicationContext, from, live.timestamp, live.screenOn),
+                ),
+            )
+        }
         // Wyzwalacz monitora ładowania uzbrajamy tylko przy odłączonej ładowarce, inaczej odpalałby co 15 min
         if (!live.onPower) {
             ChargingPrefs(applicationContext).suppressedUntilUnplug = false
